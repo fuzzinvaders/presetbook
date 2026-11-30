@@ -42,7 +42,10 @@ la gratuité, et le lien de soutien.
 
 Juste en dessous, la barre de tri :
 
-- les **onglets** Tout, Basse, Ampli, Pédale, Pédalier, Reaper, avec le nombre de fiches de chacun ;
+- les **onglets** Tout, Basse, Ampli, Pédale, Pédalier, Multi-effet, Reaper, avec le nombre de fiches
+  de chacun, puis deux façons de lire la bibliothèque : **Morceaux**, qui compte les morceaux et range
+  par morceau les fiches qui en servent un, et **Setlists**, qui compte les setlists et montre une
+  section par setlist, ses fiches dans l'ordre du concert, avec un bouton *Gérer les setlists* ;
 - la **recherche**, qui regarde le nom, les notes, les styles, le morceau, l'artiste, le nom du
   matériel, les pédales d'un pédalier et les plugins d'une chaîne. Elle ignore la casse **et les
   accents** : `pedalier` trouve « Pédalier », ce qui compte quand on tape sur un téléphone. La
@@ -52,6 +55,10 @@ Juste en dessous, la barre de tri :
 - les **filtres**, par modèle de matériel et par style — voir plus bas ;
 - le **rangement** dans la barre de liste : ordre d'origine, par nom, ou modifiée en dernier ;
 - **Imprimer**, qui met sur papier ce qui est affiché.
+
+Au-delà de **douze fiches** réparties en plusieurs sections, les sections **partent repliées** : on voit
+leurs titres et leurs comptes, et on ouvre celle qu'on cherche. Une section ouverte ou repliée à la
+main le reste, d'une visite à l'autre ; *Tout déplier* les ouvre toutes. Le papier, lui, rouvre tout.
 
 ## Sur un téléphone, et hors ligne
 

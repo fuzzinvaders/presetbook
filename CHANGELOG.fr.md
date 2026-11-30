@@ -10,7 +10,7 @@ données : elles vivent dans un volume que l'image ne connaît pas.
 Pour rester sur une version précise plutôt que de suivre la pointe :
 
 ```yaml
-image: ghcr.io/fuzzinvaders/presetbook:v1.18.0   # au lieu de :latest
+image: ghcr.io/fuzzinvaders/presetbook:v1.19.0   # au lieu de :latest
 ```
 
 Et pour savoir laquelle tourne chez toi, sans fouiller le conteneur :
@@ -19,6 +19,23 @@ Et pour savoir laquelle tourne chez toi, sans fouiller le conteneur :
 curl -s https://ton-domaine/healthz
 docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' presetbook
 ```
+
+---
+
+## 1.19.0 — 30 novembre 2026
+
+### Ajouté
+
+- **Deux onglets dans le bandeau** : **Morceaux** compte les morceaux et range par morceau les fiches qui en servent
+  un ; **Setlists** compte les setlists et montre une section par setlist, ses fiches dans l'ordre du concert, avec un
+  bouton *Gérer les setlists* — ou *Créer une setlist* s'il n'y en a pas encore. Une famille sonore paraît dans
+  chaque setlist qui la joue. `?kind=songs` et `?kind=sets` ouvrent ces onglets.
+
+### Modifié
+
+- **Les sections partent repliées quand la vue est chargée** : au-delà de douze fiches en plusieurs sections, on voit
+  les titres et leurs comptes, et on ouvre celle qu'on cherche. Une section ouverte ou repliée à la main le reste
+  d'une visite à l'autre ; *Tout déplier* les ouvre toutes, et l'impression rouvre tout.
 
 ---
 

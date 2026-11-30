@@ -9,7 +9,7 @@ update has ever required touching your data: it lives in a volume the image know
 To stay on a given version rather than following the tip:
 
 ```yaml
-image: ghcr.io/fuzzinvaders/presetbook:v1.18.0   # instead of :latest
+image: ghcr.io/fuzzinvaders/presetbook:v1.19.0   # instead of :latest
 ```
 
 And to find out which one is running on your machine, without digging through the container:
@@ -18,6 +18,23 @@ And to find out which one is running on your machine, without digging through th
 curl -s https://your-domain/healthz
 docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' presetbook
 ```
+
+---
+
+## 1.19.0 — 30 November 2026
+
+### Added
+
+- **Two tabs in the bar**: **Songs** counts the songs and groups by song the presets that serve one; **Setlists**
+  counts the setlists and shows one section per setlist, its presets in gig order, with a *Manage setlists* button —
+  or *Create a setlist* when there is none yet. A sound family shows up in every setlist that plays it.
+  `?kind=songs` and `?kind=sets` open these tabs.
+
+### Changed
+
+- **Sections start collapsed when the view is crowded**: beyond twelve presets over several sections, you see the
+  titles and their counts, and open the one you are after. A section opened or collapsed by hand stays that way from
+  one visit to the next; *Expand all* opens them all, and printing opens everything.
 
 ---
 

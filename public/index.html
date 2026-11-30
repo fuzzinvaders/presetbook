@@ -1319,6 +1319,9 @@ var EN = {
   "Tout le matériel": "All gear",
   "Tous les styles": "All styles",
   "Tous les morceaux": "All songs",
+  "Gérer les setlists": "Manage setlists",
+  "Créer une setlist": "Create a setlist",
+  "Aucune setlist pour l'instant.": "No setlist yet.",
   "Autres": "Others",
   "Tout replier": "Collapse all",
   "Tout déplier": "Expand all",
@@ -3275,7 +3278,7 @@ function readUrlFilter(){
     if (ui.gear.length || ui.brands.length || ui.tags.length || ui.songs.length) ui.open = true;
     if (q) ui.q = q;
     if (kind === "zoom") kind = "multi";                 /* l'adresse d'avant la catégorie */
-    if (kind === "all" || KINDS[kind]) ui.kind = kind;   /* toute famille connue */
+    if (kind === "all" || KINDS[kind] || VUES[kind]) ui.kind = kind;   /* toute famille connue */
     if (GROUPES.indexOf(group) >= 0) ui.group = group;
     var tri = qp.get("sort");
     if (tri && TRIS.indexOf(tri) >= 0) ui.sort = tri;
@@ -4569,7 +4572,22 @@ function brandsOf(p){
   return vues;
 }
 
-function passeKind(p){ return ui.kind === "all" || p.kind === ui.kind; }
+/**
+ * Deux onglets ne sont pas des genres de fiche mais des façons de lire la
+ * bibliothèque : « Morceaux » garde les fiches qui servent un morceau,
+ * « Setlists » celles qui servent un morceau d'une setlist.
+ */
+var VUES = {songs:"Morceaux", sets:"Setlists"};
+function dansUneSetlist(p){
+  var ks = clesMorceaux(p);
+  return setlists().some(function(set){ return ks.some(function(k){ return set.songs.indexOf(k) >= 0; }); });
+}
+function passeKind(p){
+  if (ui.kind === "all") return true;
+  if (ui.kind === "songs") return clesMorceaux(p).length > 0;
+  if (ui.kind === "sets") return dansUneSetlist(p);
+  return p.kind === ui.kind;
+}
 function passeBrand(p){
   if (!ui.brands.length) return true;
   var b = brandsOf(p);
@@ -4734,6 +4752,22 @@ function saveFolded(){
   try { window.localStorage.setItem(FOLD_KEY, JSON.stringify(folded)); } catch (e) { /* sans objet */ }
 }
 function isFolded(key){ return folded[key] === 1; }
+/**
+ * Une section : repliée si on l'a repliée, ouverte si on l'a ouverte, et
+ * sinon selon la vue. Au-delà de SEUIL_REPLI fiches, les sections partent
+ * repliées : on voit les titres et leurs comptes, on ouvre celle qu'on
+ * cherche. Le choix explicite se retient (1 replié, 0 ouvert).
+ */
+var SEUIL_REPLI = 12;
+function sectionPliee(key, parDefaut){
+  if (folded[key] === 1) return true;
+  if (folded[key] === 0) return false;
+  return !!parDefaut;
+}
+function setSectionPliee(key, on){
+  folded[key] = on ? 1 : 0;
+  saveFolded();
+}
 /* Les sections se repèrent par leur titre, les maillons par la fiche et leur
    rang : « fx: » tient les deux familles à l'écart l'une de l'autre. */
 function foldFx(id, i){ return "fx:" + id + ":" + i; }
@@ -4785,7 +4819,7 @@ function renderFilters(){
 /** Décrit la sélection en une ligne : pour l'en-tête d'impression. */
 function filterLabel(){
   var reg = allGear(), bouts = [];
-  if (ui.kind !== "all") bouts.push(t(KINDS[ui.kind].full));
+  if (ui.kind !== "all") bouts.push(t(KINDS[ui.kind] ? KINDS[ui.kind].full : VUES[ui.kind]));
   if (ui.brands.length) bouts.push(ui.brands.map(function(b){ return t(b); }).join(", "));
   if (ui.gear.length) bouts.push(ui.gear.map(function(id){ return reg[id] ? gearName(reg[id]) : id; }).join(", "));
   var jeu = setlistCourante();
@@ -4833,8 +4867,15 @@ function render(){
   var dansPortee = L.filter(passeSet);
   var counts = {all:dansPortee.length, bass:0, amp:0, reaper:0};
   dansPortee.forEach(function(p){ counts[p.kind] = (counts[p.kind] || 0) + 1; });
+  /* Morceaux et setlists se comptent pour eux-mêmes, pas en fiches : c'est
+     le nombre qu'on cherche en préparant un concert. */
+  var connus = {};
+  dansPortee.forEach(function(p){ clesMorceaux(p).forEach(function(k){ connus[k] = 1; }); });
+  counts.songs = Object.keys(connus).length;
+  counts.sets = setlists().length;
   var tabs = [["all","Tout"],["bass","Basse"],["amp","Ampli"],["pedal","Pédale"],
-              ["board","Pédalier"],["multi","Multi-effet"],["reaper","Reaper"]];
+              ["board","Pédalier"],["multi","Multi-effet"],["reaper","Reaper"],
+              ["songs","Morceaux"],["sets","Setlists"]];
   document.getElementById("tabs").innerHTML = tHtml(tabs.map(function(t){
     return '<button class="tab" role="tab" data-k="' + t[0] + '" aria-selected="' + (ui.kind === t[0]) + '">' +
            t[1] + '<span class="n">' + (counts[t[0]] || 0) + '</span></button>';
@@ -4850,6 +4891,12 @@ function render(){
 
   var host = document.getElementById("list");
   if (!shown.length){
+    if (ui.kind === "sets" && !setlists().length){
+      host.innerHTML = tHtml('<div class="empty">Aucune setlist pour l\'instant. ' +
+        '<button class="btn small" data-opensets>Créer une setlist</button></div>');
+      renderListBar(0, 0);
+      return;
+    }
     host.innerHTML = tHtml('<div class="empty">Aucun preset ne correspond.' +
       (activeFilters() ? ' Retire un filtre pour élargir.'
                        : ui.q ? ' Essaie un autre mot-clé.'
@@ -4858,7 +4905,18 @@ function render(){
   }
 
   var groups = [];
-  if (ui.group === "song"){
+  if (ui.kind === "sets"){
+    setlists().forEach(function(set){
+      var rang = function(p){
+        var r = Infinity;
+        clesMorceaux(p).forEach(function(k){ var i = set.songs.indexOf(k); if (i >= 0 && i < r) r = i; });
+        return r;
+      };
+      var fiches = shown.filter(function(p){ return rang(p) < Infinity; });
+      fiches.sort(function(a, b){ return rang(a) - rang(b); });
+      if (fiches.length) groups.push([set.name, fiches]);
+    });
+  } else if (ui.group === "song"){
     /* Une famille sonore paraît sous chacun des morceaux qu'elle sert : c'est
        morceau par morceau qu'on prépare un concert. */
     groups = parClef(shown, clesMorceaux, "Sans morceau");
@@ -4902,15 +4960,17 @@ function render(){
   /* Un titre par fiche isolée n'apprend rien : la carte porte déjà le nom du
      matériel ou de la marque. En « Par morceau », au contraire, le titre est
      l'information — on n'y touche pas. */
-  if (ui.group === "kind" || ui.group === "brand") groups = rassembleIsoles(groups);
-  if (ui.group === "song") groups = ordreSetlist(groups);
+  if (ui.kind !== "sets" && (ui.group === "kind" || ui.group === "brand")) groups = rassembleIsoles(groups);
+  if (ui.kind !== "sets" && ui.group === "song") groups = ordreSetlist(groups);
 
   barre.fiches = shown.length;
   barre.cartes = groups.reduce(function(n2, g){ return n2 + g[1].length; }, 0);
 
   var replies = 0;
+  /* Beaucoup de fiches en plusieurs sections : elles partent repliées. */
+  var replierParDefaut = shown.length > SEUIL_REPLI && groups.length > 1;
   host.innerHTML = tHtml(groups.map(function(g){
-    var plie = isFolded(g[0]);
+    var plie = sectionPliee(g[0], replierParDefaut);
     if (plie) replies++;
     return '<section class="grp" data-folded="' + (plie ? 1 : 0) + '">' +
            '<h2 class="grp-h"><button class="grp-b" data-fold="' + esc(g[0]) + '"' +
@@ -5101,7 +5161,9 @@ function renderListBar(groupes, replies){
     (groupes > 1
       ? '<button class="btn small ghost" data-foldall="' + (tout ? "open" : "close") + '">' +
         (tout ? "Tout déplier" : "Tout replier") + '</button>'
-      : "") + '</span>');
+      : "") +
+    (ui.kind === "sets" ? '<button class="btn small ghost" data-opensets>Gérer les setlists</button>' : "") +
+    '</span>');
 }
 
 /* ============================ éditeur ============================ */
@@ -7324,7 +7386,14 @@ function toast(msg, action){
 
 document.getElementById("tabs").addEventListener("click", function(e){
   var b = e.target.closest("[data-k]"); if (!b) return;
-  ui.kind = b.getAttribute("data-k"); render();
+  ui.kind = b.getAttribute("data-k");
+  /* L'onglet Morceaux se lit morceau par morceau. */
+  if (ui.kind === "songs"){
+    ui.group = "song";
+    var gs = document.getElementById("grp");
+    if (gs) gs.value = ui.group;
+  }
+  render();
 });
 document.getElementById("grp").addEventListener("change", function(){
   ui.group = this.value;
@@ -7394,12 +7463,13 @@ document.getElementById("listbar").addEventListener("change", function(e){
 });
 document.getElementById("listbar").addEventListener("click", function(e){
   if (e.target.closest("[data-setoff]")){ setlistFerme(); return; }
+  if (e.target.closest("[data-opensets]")){ openSets(); return; }
   var b = e.target.closest("[data-foldall]"); if (!b) return;
   var fermer = b.getAttribute("data-foldall") === "close";
   /* Les sections, pas les maillons : « tout replier » au-dessus de la liste
      parle de la liste. Chaque chaîne a son propre raccourci. */
   Array.prototype.forEach.call(document.querySelectorAll("#list .grp-b"), function(x){
-    setFolded(x.getAttribute("data-fold"), fermer);
+    setSectionPliee(x.getAttribute("data-fold"), fermer);
   });
   render();
 });
@@ -7443,6 +7513,7 @@ document.getElementById("filters").addEventListener("click", function(e){
 });
 
 document.getElementById("list").addEventListener("click", function(e){
+  if (e.target.closest("[data-opensets]")){ openSets(); return; }
   var tous = e.target.closest("[data-foldfx]");
   if (tous){
     var fermer = tous.getAttribute("data-foldfx") === "close", carte = tous.closest(".card");
@@ -7455,10 +7526,13 @@ document.getElementById("list").addEventListener("click", function(e){
   }
   var pli = e.target.closest("[data-fold]");
   if (pli){
-    var cle = pli.getAttribute("data-fold"), ferme = !isFolded(cle);
-    setFolded(cle, ferme);
+    /* L'état se lit sur le bouton : une section peut être repliée par défaut,
+       sans qu'aucun choix n'ait été enregistré. */
+    var cle = pli.getAttribute("data-fold"), ferme = pli.getAttribute("aria-expanded") === "true";
+    var section = pli.className.indexOf("grp-b") >= 0;
+    if (section) setSectionPliee(cle, ferme); else setFolded(cle, ferme);
     majPli(cle, ferme);
-    if (pli.className.indexOf("grp-b") >= 0){
+    if (section){
       renderListBar(
         document.querySelectorAll("#list .grp").length,
         document.querySelectorAll('#list .grp[data-folded="1"]').length
@@ -8067,6 +8141,8 @@ window.__pb = {
   morceauxDe: morceauxDe, clesMorceaux: clesMorceaux, couverture: couverture, zoomSongsEditor: zoomSongsEditor,
   estB2: estB2, morceauDeCle: morceauDeCle, morceauxEnregistres: morceauxEnregistres, KINDS: KINDS,
   facetSongs: facetSongs, passeSong: passeSong, imprimerFiche: imprimerFiche,
+  sectionPliee: sectionPliee, setSectionPliee: setSectionPliee, SEUIL_REPLI: SEUIL_REPLI,
+  getFolded: function(){ return folded; },
   card: card, rassembleIsoles: rassembleIsoles, fmtParam: fmtParam,
   chargerSauvegarde: chargerSauvegarde, doImport: doImport,
   depotActif: depotActif, depotFini: depotFini,

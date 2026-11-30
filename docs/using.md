@@ -42,7 +42,10 @@ The **footer** stays pinned to the bottom of the screen as you scroll: it carrie
 
 Just below, the sorting bar:
 
-- the **tabs** All, Bass, Amp, Pedal, Pedalboard, Reaper, each with its preset count;
+- the **tabs** All, Bass, Amp, Pedal, Pedalboard, Multi-effect, Reaper, each with its preset count,
+  then two ways to read the library: **Songs**, which counts the songs and groups by song the presets
+  that serve one, and **Setlists**, which counts the setlists and shows one section per setlist, its
+  presets in gig order, with a *Manage setlists* button;
 - the **search**, which looks at the name, the notes, the styles, the song, the artist, the gear
   name, the pedals of a pedalboard and the plugins of a chain. It ignores case **and accents**:
   `pedalier` finds "Pédalier", which matters when you are typing on a phone. The list is rebuilt a
@@ -52,6 +55,10 @@ Just below, the sorting bar:
 - the **filters**, by gear model and by style — see below;
 - the **order** in the list bar: original, by name, or last edited;
 - **Print**, which puts what is displayed onto paper.
+
+Beyond **twelve presets** spread over several sections, the sections **start collapsed**: you see their
+titles and counts, and open the one you are after. A section opened or collapsed by hand stays that
+way from one visit to the next; *Expand all* opens them all. Paper always opens everything.
 
 ## On a phone, and offline
 

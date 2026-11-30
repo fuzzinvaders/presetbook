@@ -584,5 +584,72 @@ apres && apres();
 check("après l'impression, la liste revient", !wp.document.body.classList.contains("imprime-une") &&
   !art.classList.contains("a-imprimer") && !grp.classList.contains("a-imprimer"));
 
+/* --- les onglets Morceaux et Setlists, les sections repliées ---------------- */
+const wt = run(page, { search: "" });
+const pt = wt.__pb, ut = pt.ui();
+pt.getState().custom.push(
+  { id: "u-fam", kind: "multi", gear: "b2four", name: "INDIE DRIVE", tags: [], chain: [], song: null,
+    songs: [{ title: "Reptilia", artist: "The Strokes" }, { title: "Last Nite", artist: "The Strokes" }] },
+  { id: "u-autre", kind: "multi", gear: "b2four", name: "PUNK ATTACK", tags: [], chain: [], song: null,
+    songs: [{ title: "Basket Case", artist: "Green Day" }] });
+pt.getState().sets = [
+  { id: "s-a", name: "YASER", songs: ["Basket Case — Green Day", "Reptilia — The Strokes"] },
+  { id: "s-b", name: "Répète", songs: ["Last Nite — The Strokes"] }];
+pt.render();
+const onglets = wt.__nodes.get("tabs").innerHTML;
+const avecMorceau = pt.library().filter((p) => pt.clesMorceaux(p).length > 0);
+const nbMorceaux = new Set([].concat(...avecMorceau.map((p) => pt.clesMorceaux(p)))).size;
+check("le bandeau a un onglet Morceaux, qui compte les morceaux",
+  new RegExp('data-k="songs"[^>]*>Morceaux<span class="n">' + nbMorceaux + "<").test(onglets), onglets.slice(-400));
+check("et un onglet Setlists, qui compte les setlists", /data-k="sets"[^>]*>Setlists<span class="n">2</.test(onglets));
+
+ut.kind = "songs";
+check("l'onglet Morceaux garde les fiches qui servent un morceau, et elles seules",
+  pt.library().filter(pt.matches).length === avecMorceau.length);
+ut.kind = "sets";
+const enSet = pt.library().filter(pt.matches).map((p) => p.id).sort().join();
+check("l'onglet Setlists garde les fiches d'une setlist", enSet === "u-autre,u-fam", enSet);
+pt.render();
+const vueSets = wt.__nodes.get("list").innerHTML;
+check("une section par setlist, dans l'ordre où elles ont été créées",
+  vueSets.indexOf(">YASER<") > 0 && vueSets.indexOf(">YASER<") < vueSets.indexOf(">Répète<"));
+const yaser = vueSets.slice(vueSets.indexOf(">YASER<"), vueSets.indexOf(">Répète<"));
+check("ses fiches dans l'ordre du concert", yaser.indexOf('data-id="u-autre"') < yaser.indexOf('data-id="u-fam"'));
+check("une famille paraît dans chaque setlist qui la joue",
+  (vueSets.match(/data-id="u-fam"/g) || []).length === 2);
+check("la barre propose de gérer les setlists", /data-opensets>Gérer les setlists</.test(wt.__nodes.get("listbar").innerHTML));
+check("l'en-tête imprimé nomme la vue", /Setlists/.test(pt.filterLabel()));
+pt.getState().sets = [];
+pt.render();
+check("sans setlist, l'onglet dit comment en créer une", /data-opensets>Créer une setlist</.test(wt.__nodes.get("list").innerHTML));
+check("?kind=songs ouvre l'onglet Morceaux", run(page, { search: "?kind=songs" }).__pb.ui().kind === "songs");
+
+/* au-delà de douze fiches, les sections partent repliées */
+const wr = run(page, { search: "" });
+const pr = wr.__pb, ur = pr.ui();
+ur.kind = "all"; ur.group = "kind"; pr.render();
+const toutR = wr.__nodes.get("list").innerHTML;
+const nbSections = (toutR.match(/<section class="grp"/g) || []).length;
+check("beaucoup de fiches : toutes les sections partent repliées",
+  nbSections > 1 && (toutR.match(/<section class="grp" data-folded="1"/g) || []).length === nbSections,
+  (toutR.match(/<section class="grp" data-folded="1"/g) || []).length + " sur " + nbSections);
+check("la barre propose alors de tout déplier", /data-foldall="open">Tout déplier</.test(wr.__nodes.get("listbar").innerHTML));
+const premiere = (toutR.match(/data-fold="([^"]+)" aria-expanded="false"/) || [])[1];
+pr.setSectionPliee(premiere, false);
+pr.render();
+check("une section ouverte à la main le reste", new RegExp('data-fold="' + premiere.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
+  '" aria-expanded="true"').test(wr.__nodes.get("list").innerHTML));
+check("et ce choix est retenu", pr.getFolded()[premiere] === 0);
+ur.kind = "board"; pr.render();
+const peuR = wr.__nodes.get("list").innerHTML;
+check("peu de fiches : rien n'est replié d'office",
+  pr.library().filter(pr.matches).length <= pr.SEUIL_REPLI && !/<section class="grp" data-folded="1"/.test(peuR));
+check("une section repliée à la main le reste, même dans une petite vue", (() => {
+  const t0 = (peuR.match(/data-fold="([^"]+)" aria-expanded="true"/) || [])[1];
+  pr.setSectionPliee(t0, true); pr.render();
+  return new RegExp('data-fold="' + t0 + '" aria-expanded="false"').test(wr.__nodes.get("list").innerHTML);
+})());
+check("le papier rouvre toujours tout", /\.grp\[data-folded="1"\] \.grid\{display:grid\}/.test(fs.readFileSync(page, "utf8")));
+
 console.log("\n" + (failed ? failed + " échec(s)" : "tout est vert"));
 process.exit(failed ? 1 : 0);
