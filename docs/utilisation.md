@@ -56,9 +56,10 @@ Juste en dessous, la barre de tri :
 - le **rangement** dans la barre de liste : ordre d'origine, par nom, ou modifiée en dernier ;
 - **Imprimer**, qui met sur papier ce qui est affiché.
 
-Au-delà de **douze fiches** réparties en plusieurs sections, les sections **partent repliées** : on voit
-leurs titres et leurs comptes, et on ouvre celle qu'on cherche. Une section ouverte ou repliée à la
-main le reste, d'une visite à l'autre ; *Tout déplier* les ouvre toutes. Le papier, lui, rouvre tout.
+Au-delà de **douze fiches**, la vue part **repliée** : les sections ne montrent que leurs titres et
+leurs comptes, et chaque carte son titre et son résumé d'une ligne (patch, famille, matériel). On
+ouvre la section, puis la fiche qu'on cherche. Une section ou une carte ouverte ou repliée à la main
+le reste, d'une visite à l'autre ; *Tout déplier* ouvre les sections. Le papier, lui, rouvre tout.
 
 ## Sur un téléphone, et hors ligne
 

@@ -10,7 +10,7 @@ données : elles vivent dans un volume que l'image ne connaît pas.
 Pour rester sur une version précise plutôt que de suivre la pointe :
 
 ```yaml
-image: ghcr.io/fuzzinvaders/presetbook:v1.19.0   # au lieu de :latest
+image: ghcr.io/fuzzinvaders/presetbook:v1.20.0   # au lieu de :latest
 ```
 
 Et pour savoir laquelle tourne chez toi, sans fouiller le conteneur :
@@ -19,6 +19,16 @@ Et pour savoir laquelle tourne chez toi, sans fouiller le conteneur :
 curl -s https://ton-domaine/healthz
 docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' presetbook
 ```
+
+---
+
+## 1.20.0 — 30 novembre 2026
+
+### Modifié
+
+- **Les fiches partent repliées elles aussi** dans une vue de plus de douze fiches : chaque carte ne montre que son
+  titre et son résumé d'une ligne — patch, famille, matériel. Une carte ouverte ou repliée à la main le reste d'une
+  visite à l'autre ; dans une petite vue, les cartes restent ouvertes, et l'impression rouvre tout.
 
 ---
 

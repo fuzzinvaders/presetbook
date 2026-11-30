@@ -651,5 +651,27 @@ check("une section repliée à la main le reste, même dans une petite vue", (()
 })());
 check("le papier rouvre toujours tout", /\.grp\[data-folded="1"\] \.grid\{display:grid\}/.test(fs.readFileSync(page, "utf8")));
 
+/* --- les cartes aussi, dans une vue chargée --- */
+const wc = run(page, { search: "" });
+const pc = wc.__pb, uc = pc.ui();
+uc.kind = "all"; pc.render();
+const chargee = wc.__nodes.get("list").innerHTML;
+const nbCartes = (chargee.match(/<article /g) || []).length;
+check("au-delà de douze fiches, chaque carte part repliée",
+  nbCartes > pc.SEUIL_REPLI && (chargee.match(/<article [^>]*data-folded="1"/g) || []).length === nbCartes,
+  (chargee.match(/<article [^>]*data-folded="1"/g) || []).length + " sur " + nbCartes);
+check("une carte repliée garde son résumé d'une ligne", /<span class="hid">[^<]+<\/span>/.test(chargee));
+const premiereCarte = pc.library()[0].id;
+pc.setSectionPliee("carte:" + premiereCarte, false);
+pc.render();
+check("une carte ouverte à la main le reste",
+  new RegExp('data-id="' + premiereCarte + '" data-folded="0"').test(wc.__nodes.get("list").innerHTML));
+check("et ce choix est retenu", pc.getFolded()["carte:" + premiereCarte] === 0);
+uc.kind = "multi"; pc.render();
+const petite = wc.__nodes.get("list").innerHTML;
+check("dans une petite vue, les cartes restent ouvertes",
+  pc.library().filter(pc.matches).length <= pc.SEUIL_REPLI && !/<article [^>]*data-folded="1"/.test(petite));
+check("le papier rouvre les cartes", /\.card\[data-folded="1"\] \.card-b\{display:flex\}/.test(fs.readFileSync(page, "utf8")));
+
 console.log("\n" + (failed ? failed + " échec(s)" : "tout est vert"));
 process.exit(failed ? 1 : 0);

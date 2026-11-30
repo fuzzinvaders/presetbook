@@ -56,9 +56,10 @@ Just below, the sorting bar:
 - the **order** in the list bar: original, by name, or last edited;
 - **Print**, which puts what is displayed onto paper.
 
-Beyond **twelve presets** spread over several sections, the sections **start collapsed**: you see their
-titles and counts, and open the one you are after. A section opened or collapsed by hand stays that
-way from one visit to the next; *Expand all* opens them all. Paper always opens everything.
+Beyond **twelve presets**, the view **starts collapsed**: sections show only their titles and counts,
+and each card its title and one-line summary (patch, family, gear). You open the section, then the
+preset you are after. A section or a card opened or collapsed by hand stays that way from one visit
+to the next; *Expand all* opens the sections. Paper always opens everything.
 
 ## On a phone, and offline
 

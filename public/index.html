@@ -4481,7 +4481,9 @@ function apercuFiche(p){
 
 function card(p){
   var k = KINDS[p.kind] || KINDS.bass;
-  var cle = "carte:" + p.id, plie = isFolded(cle);
+  /* Repliée si on l'a repliée, ouverte si on l'a ouverte, sinon selon la vue :
+     dans une liste chargée, une carte ne montre d'abord que son titre. */
+  var cle = "carte:" + p.id, plie = sectionPliee(cle, cartesRepliees);
   var h = '<article class="card k-' + p.kind + '" data-id="' + esc(p.id) + '"' +
           ' data-folded="' + (plie ? 1 : 0) + '">';
   h += '<div class="card-h"><button class="card-t" data-fold="' + esc(cle) + '"' +
@@ -4759,6 +4761,8 @@ function isFolded(key){ return folded[key] === 1; }
  * cherche. Le choix explicite se retient (1 replié, 0 ouvert).
  */
 var SEUIL_REPLI = 12;
+/* Posé par render() : les cartes d'une vue chargée partent repliées aussi. */
+var cartesRepliees = false;
 function sectionPliee(key, parDefaut){
   if (folded[key] === 1) return true;
   if (folded[key] === 0) return false;
@@ -4969,6 +4973,7 @@ function render(){
   var replies = 0;
   /* Beaucoup de fiches en plusieurs sections : elles partent repliées. */
   var replierParDefaut = shown.length > SEUIL_REPLI && groups.length > 1;
+  cartesRepliees = shown.length > SEUIL_REPLI;
   host.innerHTML = tHtml(groups.map(function(g){
     var plie = sectionPliee(g[0], replierParDefaut);
     if (plie) replies++;
@@ -7530,7 +7535,9 @@ document.getElementById("list").addEventListener("click", function(e){
        sans qu'aucun choix n'ait été enregistré. */
     var cle = pli.getAttribute("data-fold"), ferme = pli.getAttribute("aria-expanded") === "true";
     var section = pli.className.indexOf("grp-b") >= 0;
-    if (section) setSectionPliee(cle, ferme); else setFolded(cle, ferme);
+    /* Section et carte ont un état par défaut : le choix fait à la main se
+       retient dans les deux sens. Un maillon, lui, s'ouvre toujours. */
+    if (section || cle.indexOf("carte:") === 0) setSectionPliee(cle, ferme); else setFolded(cle, ferme);
     majPli(cle, ferme);
     if (section){
       renderListBar(

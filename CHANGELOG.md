@@ -9,7 +9,7 @@ update has ever required touching your data: it lives in a volume the image know
 To stay on a given version rather than following the tip:
 
 ```yaml
-image: ghcr.io/fuzzinvaders/presetbook:v1.19.0   # instead of :latest
+image: ghcr.io/fuzzinvaders/presetbook:v1.20.0   # instead of :latest
 ```
 
 And to find out which one is running on your machine, without digging through the container:
@@ -18,6 +18,16 @@ And to find out which one is running on your machine, without digging through th
 curl -s https://your-domain/healthz
 docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' presetbook
 ```
+
+---
+
+## 1.20.0 — 30 November 2026
+
+### Changed
+
+- **Presets start collapsed too** in a view of more than twelve presets: each card shows only its title and one-line
+  summary — patch, family, gear. A card opened or collapsed by hand stays that way from one visit to the next; in a
+  small view cards stay open, and printing opens everything.
 
 ---
 
