@@ -113,11 +113,12 @@ check("le preset s'appelle INDIE DRIVE, sur la fiche et sur l'appareil",
   exFiche.preset.name === "INDIE DRIVE" && exFiche.preset.patchName === "INDIE DRIVE");
 const differents = Object.keys(Object.assign({}, fiche115.preset, exFiche.preset))
   .filter((k) => JSON.stringify(fiche115.preset[k]) !== JSON.stringify(exFiche.preset[k])).sort();
-check("seuls le genre et les deux noms ont changé depuis REPTILIA",
-  differents.join(",") === "kind,name,patchName", differents.join(","));
+check("seuls le genre, les deux noms et la basse ont changé depuis REPTILIA",
+  differents.join(",") === "bass,kind,name,patchName", differents.join(","));
 check("la chaîne d'effets est identique, réglage par réglage",
   JSON.stringify(exFiche.preset.chain) === JSON.stringify(fiche115.preset.chain));
-check("la basse et ses réglages aussi", JSON.stringify(exFiche.preset.bass) === JSON.stringify(fiche115.preset.bass));
+check("la basse n'est plus dans la fiche multi-effet : elle a la sienne", !("bass" in exFiche.preset));
+check("ni dans la banque d'exemple", exBanque.presets.every((p) => !("bass" in p)) && !(exBanque.gear || {}).bb734a);
 check("le même identifiant : les liens tiennent", exFiche.preset.id === fiche115.preset.id);
 check("REPTILIA est de la famille Indie Drive, et sert Reptilia",
   exFiche.preset.family === "Indie Drive" && exFiche.preset.song === null &&
@@ -209,16 +210,59 @@ check("l'ancienne adresse ?kind=zoom ouvre l'onglet Multi-effet", wu.__pb.ui().k
 pk.addPreset(copie(fiche115));
 const migree = pk.findPreset("u-reptilia");
 check("une fiche 1.15 entre en Multi-effet, même identifiant", !!migree && migree.kind === "multi" && migree.gear === "b2four");
-check("avec sa chaîne, sa basse et ses morceaux intacts",
+check("avec sa chaîne et ses morceaux intacts, sans la basse",
   JSON.stringify(migree.chain) === JSON.stringify(fiche115.preset.chain) &&
-  JSON.stringify(migree.bass) === JSON.stringify(fiche115.preset.bass) &&
+  !("bass" in migree) &&
   JSON.stringify(migree.songs) === JSON.stringify(fiche115.preset.songs));
+/* la basse d'une fiche 1.15 sort en fiche Instrument, rien ne se perd */
+const basse115 = pk.findPreset("u-reptilia-basse"), b115 = fiche115.preset.bass;
+check("sa basse devient une fiche Instrument, au même nom",
+  !!basse115 && basse115.kind === "bass" && basse115.gear === "bb734a" && basse115.name === "Reptilia");
+check("avec les mêmes réglages",
+  basse115.mode === b115.mode && basse115.balance === b115.balance && JSON.stringify(basse115.eq) === JSON.stringify(b115.eq));
+check("les cordes et le tirant, le jeu et la technique dans ses champs",
+  basse115.strings === "Rondes nickel · 45-105" && basse115.tech === "médiator · " + b115.tech, basse115.strings + " / " + basse115.tech);
+check("pour le même morceau", basse115.song && basse115.song.title === "Reptilia" && basse115.song.artist === "The Strokes");
+check("la fiche Instrument se dessine sur sa façade", (() => {
+  try { return pk.card(basse115).indexOf("BB734A") >= 0 && pk.card(basse115).indexOf("45-105") >= 0; } catch (e) { return false; }
+})());
 check("son nom n'est pas changé à son insu", migree.name === "Reptilia");
 
 /* un état enregistré en 1.15 : fiche « zoom » et setlist, tout suit */
 const etat115 = pk.normalize({ custom: [copie(fiche115.preset)],
   sets: [{ id: "s-1", name: "YASE", songs: ["Reptilia — The Strokes", "Psycho Killer — Talking Heads"], di: "TUBE 1" }] });
 check("l'état 1.15 est converti au chargement", etat115.custom[0].kind === "multi" && etat115.sets[0].di === "TUBE 1");
+check("la basse y sort aussi, juste après sa fiche, une seule fois",
+  etat115.custom.length === 2 && !("bass" in etat115.custom[0]) &&
+  etat115.custom[1].id === "u-reptilia-basse" && etat115.custom[1].kind === "bass");
+const deuxFois = pk.normalize(JSON.parse(JSON.stringify(etat115)));
+check("recharger ne la duplique pas", deuxFois.custom.length === 2);
+const occupe = pk.normalize({ custom: [copie(fiche115.preset), { id: "u-reptilia-basse", kind: "bass", name: "autre" }] });
+check("un identifiant déjà pris n'est pas écrasé",
+  occupe.custom.length === 3 && occupe.custom[1].id === "u-reptilia-basse-2" && occupe.custom[2].name === "autre");
+const enCorbeille = pk.normalize({ custom: [], trash: [{ preset: copie(fiche115.preset), at: "2026-12-01T00:00:00Z" }] });
+check("dans la corbeille, la basse attend à côté de sa fiche",
+  enCorbeille.trash.length === 2 && enCorbeille.trash[1].preset.kind === "bass" && enCorbeille.trash[1].at === "2026-12-01T00:00:00Z" &&
+  enCorbeille.custom.length === 0);
+const sansBasse = pk.normalize({ custom: [Object.assign(copie(fiche115.preset), { bass: null })] });
+const variante115 = Object.assign(copie(fiche115.preset), { id: "u-rep-sat", name: "Reptilia — refrain" });
+const autreBasse = Object.assign(copie(fiche115.preset), { id: "u-rep-doux", name: "Reptilia — doux" });
+autreBasse.bass = Object.assign({}, autreBasse.bass, { balance: 30 });
+const famille = pk.normalize({ custom: [copie(fiche115.preset), variante115, autreBasse] });
+check("un preset et sa variante, même basse : une seule fiche Instrument",
+  famille.custom.filter((p) => p.kind === "bass").length === 2 &&
+  famille.custom.filter((p) => p.kind === "multi").every((p) => !("bass" in p)),
+  famille.custom.map((p) => p.id).join(","));
+check("une basse réglée autrement garde la sienne",
+  famille.custom.some((p) => p.id === "u-rep-doux-basse" && p.balance === 30));
+const avantReimport = pk.library().filter((p) => p.kind === "bass").length;
+pk.addPreset(copie(fiche115));
+check("réimporter le même fichier ne refait pas la fiche Instrument",
+  pk.library().filter((p) => p.kind === "bass").length === avantReimport);
+check("un bloc basse vide disparaît sans créer de fiche", sansBasse.custom.length === 1 && !("bass" in sansBasse.custom[0]));
+const preampli = pk.normalize({ custom: [{ id: "u-pre", kind: "pedal", gear: "pd-sansamp", name: "Préampli", bass: 5 }] });
+check("le bouton Bass d'une pédale n'est pas pris pour une basse",
+  preampli.custom.length === 1 && preampli.custom[0].bass === 5);
 const wm = run(page, { search: "", ZB2F: Z });
 wm.__pb.setState(etat115);
 const cvm = wm.__pb.couverture(etat115.sets[0]);
@@ -279,7 +323,7 @@ check("le numéro de patch sur trois chiffres", carte.indexOf("Patch 251") >= 0)
 check("les fréquences s'écrivent comme sur le document", carte.indexOf("500 Hz") >= 0 && carte.indexOf("1.0 kHz") >= 0);
 check("le GAIN du LOW EQ en HPF est dit sans effet", /sans effet ici/.test(carte));
 check("le niveau reste à vérifier, il n'est pas calculé", carte.indexOf("Niveau à vérifier aux essais") >= 0);
-check("la basse se lit sur sa propre façade", carte.indexOf("Yamaha BB734A") >= 0 && carte.indexOf("45-105") >= 0);
+check("la carte ne décrit que l'appareil : pas de basse", carte.indexOf("Yamaha BB734A") < 0 && carte.indexOf("zbass") < 0);
 check("l'aperçu replié dit patch, famille, effets et ampli",
   pb.apercuFiche(rep) === "251 · Indie Drive · 4 effets · AMPG SVT", pb.apercuFiche(rep));
 check("la carte nomme la famille", /Zoom B2 FOUR · <b>Indie Drive<\/b>/.test(carte));
@@ -287,6 +331,7 @@ check("et les morceaux servis", carte.indexOf("Pour 1 morceau") >= 0 && carte.in
 
 pb.openEditor(rep, false);
 const ed = w.__nodes.get("veil").innerHTML;
+check("l'éditeur n'a plus de section Basse", !/<legend>Basse<\/legend>/.test(ed) && !/data-zbgear/.test(ed));
 check("l'éditeur a un bloc par effet", (ed.match(/data-zi="/g) || []).length === 4);
 check("l'éditeur demande la famille, parmi celles déjà nommées", /<select data-zfam>/.test(ed) &&
   /<option value="Indie Drive" selected>/.test(ed));
@@ -407,9 +452,9 @@ const convertie = w6.__pb.findPreset("u-114");
 check("une fiche 1.14 garde son morceau, rangé dans la liste",
   !!convertie && convertie.song === null && convertie.songs.length === 1 && convertie.songs[0].title === "Reptilia");
 
-/* les filtres : la marque de la basse ramène aussi le patch */
-check("la fiche Zoom compte la marque de sa basse et celle de l'appareil",
-  JSON.stringify(pb.brandsOf(rep)) === JSON.stringify(["Zoom", "Yamaha"]), JSON.stringify(pb.brandsOf(rep)));
+/* les filtres : la fiche Zoom ne compte que la marque de l'appareil */
+check("la fiche Zoom ne compte que la marque de l'appareil",
+  JSON.stringify(pb.brandsOf(rep)) === JSON.stringify(["Zoom"]), JSON.stringify(pb.brandsOf(rep)));
 
 /* sans catalogue (miroir publié), une fiche Zoom reste lisible */
 const nu = run(page, { search: "" });

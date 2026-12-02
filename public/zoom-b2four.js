@@ -560,7 +560,7 @@
   function blankPreset(id) {
     return {
       id: id, kind: "multi", gear: "b2four", catalog: CATALOG, name: "", tags: [], patch: null, tempo: null,
-      song: null, songs: [], family: "", bass: null, chain: [],
+      song: null, songs: [], family: "", chain: [],
       level: { state: "a-verifier", note: "" }, variant: "", variantOf: null, notes: ""
     };
   }

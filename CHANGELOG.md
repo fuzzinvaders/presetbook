@@ -9,7 +9,7 @@ update has ever required touching your data: it lives in a volume the image know
 To stay on a given version rather than following the tip:
 
 ```yaml
-image: ghcr.io/fuzzinvaders/presetbook:v1.20.1   # instead of :latest
+image: ghcr.io/fuzzinvaders/presetbook:v1.21.0   # instead of :latest
 ```
 
 And to find out which one is running on your machine, without digging through the container:
@@ -18,6 +18,24 @@ And to find out which one is running on your machine, without digging through th
 curl -s https://your-domain/healthz
 docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' presetbook
 ```
+
+---
+
+## 1.21.0 — 2 December 2026
+
+### Changed
+
+- **A multi-effect preset no longer carries the bass.** The bass has its own preset, under *Instrument*, with its
+  settings, strings and playing style; the two find each other through their songs — filter on one, or the *Songs*
+  tab. The *Bass* section leaves the B2 FOUR editor and the card, and a multi-effect preset is no longer found by the
+  bass brand.
+- **Nothing is lost on the way.** On opening, the `bass` block of a B2 FOUR preset becomes an *Instrument* preset
+  with the same name, the same tags and the same settings, for the preset's first song; strings and gauge go into
+  *Strings*, playing style and technique into *Picking hand*, and its notes say which preset it came from and which
+  other songs that preset serves. A preset and its variant carrying the same bass give a single one. The same
+  happens when importing a file or a bank written before 1.21. A preset in the bin takes its bass there with it.
+- The examples (`indie-drive.presetbook.json`, `yaser-exemple.b2four-bank.json`) and the JSON schema no longer have
+  a bass block; the schema only notes that an older file may still carry one.
 
 ---
 

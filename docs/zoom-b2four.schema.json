@@ -31,7 +31,7 @@
         },
         "gear": {
           "type": "object",
-          "description": "Façades personnelles dont la fiche a besoin (une basse dessinée dans Presetbook)."
+          "description": "Façades personnelles dont la fiche a besoin."
         }
       }
     },
@@ -191,14 +191,7 @@
           "description": "Styles."
         },
         "bass": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/basse"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "description": "Jusqu'à la 1.20 : la basse de la fiche. Elle devient une fiche Instrument à l'import."
         },
         "chain": {
           "type": "array",
@@ -286,37 +279,6 @@
         "maj": {
           "type": "string",
           "description": "Date de dernière modification (ISO 8601)."
-        }
-      }
-    },
-    "basse": {
-      "type": "object",
-      "required": [
-        "gear"
-      ],
-      "description": "La basse et ses réglages, avec les clés de sa façade dans Presetbook (pour la BB734A : mode, balance, eq.b, eq.m, eq.t).",
-      "properties": {
-        "gear": {
-          "type": "string"
-        },
-        "mode": {
-          "type": "string"
-        },
-        "strings": {
-          "type": "string"
-        },
-        "gauge": {
-          "type": "string"
-        },
-        "jeu": {
-          "enum": [
-            "doigts",
-            "médiator",
-            ""
-          ]
-        },
-        "tech": {
-          "type": "string"
         }
       }
     },

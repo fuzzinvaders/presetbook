@@ -1,7 +1,7 @@
 # Zoom B2 FOUR dans Presetbook
 
 Presetbook décrit des patchs du multi-effets basse **Zoom B2 FOUR** : la chaîne d'effets dans l'ordre, les
-modèles d'ampli et leurs réglages, la basse et la façon de la jouer, le niveau à vérifier en groupe. Les fiches
+modèles d'ampli et leurs réglages, le niveau à vérifier en groupe. Les fiches
 s'organisent en **banques** (une setlist), s'exportent et se réimportent en JSON.
 
 Le B2 FOUR est rangé dans la catégorie **Multi-effet** : un appareil qui réunit plusieurs effets, à ne pas confondre
@@ -68,8 +68,6 @@ filtre par marque et par matériel, la comparaison. Les fiches des cinq autres g
   "family": "Indie Drive",
   "songs": [{ "title": "Reptilia", "artist": "The Strokes" }],
   "tags": ["indie-rock", "garage-rock", "rock-alternatif"],
-  "bass": { "gear": "bb734a", "mode": "actif", "balance": 50, "eq": { "b": 0.5, "m": 1, "t": 1 },
-            "strings": "Rondes nickel", "gauge": "45-105", "jeu": "médiator", "tech": "Dunlop Ultex 0,60 mm…" },
   "chain": [
     { "fx": "DYNAMIC COMPRESSOR", "on": true, "p": { "SENSE": 6, "ATTACK": "FAST", "TONE": 55, "VOL": 50 } },
     { "fx": "AMPG SVT", "on": true, "p": { "BASS": 2, "MID-FREQ": 500, "MID": 3, "TREBLE": 3, "GAIN": 35,
@@ -89,10 +87,14 @@ filtre par marque et par matériel, la comparaison. Les fiches des cinq autres g
 | `patch` | mémoire 1 à 300 (affichée 001–300). 001–250 sont les patchs d'usine : 251–300 restent libres. |
 | `patchName` | nom sur l'appareil (par défaut, `name`) |
 | `tempo` | tempo du patch, 40 à 250 bpm ; utile aux delays en mode métronome |
-| `bass` | la basse, avec les clés de sa façade dans Presetbook (BB734A : `mode`, `balance`, `eq.b/m/t` en crans), les cordes, le tirant, le jeu (`doigts`, `médiator`) et la technique |
 | `chain` | les blocs **dans l'ordre du signal**, 5 au plus. `fx` est le nom exact de ZOOM, `p` ses réglages par nom de paramètre, `on` l'état du bloc. Les modèles d'ampli y figurent comme les autres effets. |
 | `level` | `a-verifier` ou `equilibre`, et une note : le niveau ne se calcule pas, il se vérifie en groupe |
 | `variant`, `variantOf` | une variante ponctuelle (couplet/refrain, avec/sans saturation) et la fiche dont elle part ; elle liste les seuls morceaux où elle sert |
+
+La basse n'est pas dans la fiche : elle a la sienne, dans **Instrument**, avec ses réglages, ses cordes et le jeu.
+Les deux se retrouvent par leurs morceaux — filtre sur l'un, ou onglet *Morceaux*. Jusqu'à la 1.20, une fiche du
+B2 FOUR portait un bloc `bass` ; à l'ouverture comme à l'import, il devient une fiche Instrument au même nom, pour
+le même morceau, et sort de la fiche multi-effet.
 
 Valeurs : un nombre dans la plage du document ; une chaîne pour une liste (`"FAST"`, `"1.0 kHz"`, `"4:1"`) ; une
 fréquence en Hz (`500` pour 500 Hz) ; `"OFF"` là où le document l'imprime ; une valeur de note (texte) pour le temps
@@ -141,7 +143,7 @@ L'écran de la banque dit, morceau par morceau, quel preset le joue (le principa
 | numéro de patch hors 001–300, ou déjà pris dans la banque |
 | tempo hors 40–250 bpm |
 | caractère qu'un nom du B2 FOUR ne prend pas ; nom de plus de 14 caractères |
-| DI MODEL inconnu ; basse dont la façade n'existe pas ici |
+| DI MODEL inconnu |
 | morceau sans titre dans la liste ; famille illisible |
 
 **Signalé dans une banque, pour la garder compacte** — deux fiches comparées bloc par bloc, quand leur chaîne est la
@@ -186,15 +188,13 @@ perdre aucune valeur.
    l'appareil la reprennent s'ils sont vides. Puis le numéro (251 à 300 pour ne rien écraser) et le tempo si un delay
    le suit. Dans *Morceaux servis*, ajoute chaque morceau que ce preset joue, à la main ou parmi ceux déjà
    enregistrés — fiches et setlists ; ✕ retire l'association sans toucher au morceau. Rien n'est attribué tout seul.
-2. **La basse** — choisis l'instrument : ses boutons apparaissent comme sur sa fiche. Note les cordes, le tirant,
-   le jeu et la technique.
-3. **La chaîne** — *+ Ajouter un effet*, par catégorie. Chaque bloc montre ses paramètres avec la plage du
+2. **La chaîne** — *+ Ajouter un effet*, par catégorie. Chaque bloc montre ses paramètres avec la plage du
    document ; les flèches changent l'ordre. Le contrôle en tête de la chaîne dit tout de suite si la fiche tient
    dans l'appareil. Un second ampli ou une sixième place ne se proposent pas.
-4. **Le niveau** — laisse *À vérifier aux essais* ; passe à *Équilibré* une fois réglé en groupe, avec une note.
-5. **Une variante** — *Variante* sur la carte : mêmes réglages, son propre numéro de patch. Garde-lui les seuls
+3. **Le niveau** — laisse *À vérifier aux essais* ; passe à *Équilibré* une fois réglé en groupe, avec une note.
+4. **Une variante** — *Variante* sur la carte : mêmes réglages, son propre numéro de patch. Garde-lui les seuls
    morceaux où elle sert, et un vrai changement de son : sinon la banque le signale.
-6. **La banque** — *Setlists* → une setlist → *Banque Zoom B2 FOUR* : le DI MODEL, le nombre de presets et de
+5. **La banque** — *Setlists* → une setlist → *Banque Zoom B2 FOUR* : le DI MODEL, le nombre de presets et de
    changements de patch, le preset de chaque morceau, les doublons, le tableau des patchs, puis *Exporter la banque
    (.json)*. *Exporter toutes les fiches Zoom* est dans la liste
    des setlists.

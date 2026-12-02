@@ -330,7 +330,6 @@ label.fld input,label.fld textarea,label.fld select{font-family:"IBM Plex Sans",
 .zpath .zb.vide{color:var(--ink-3); font-style:italic}
 .zpath .zio{align-self:center; font-size:10px; letter-spacing:.08em; color:var(--ink-3)}
 .zpath .zar{align-self:center; color:var(--ink-3); font-size:11px}
-.zbass{border-top:1px dashed var(--line); padding-top:8px; display:flex; flex-direction:column; gap:6px}
 .lvl{margin:0; font-size:12px; font-weight:600}
 .lvl.ok{color:var(--ok)} .lvl.warn{color:var(--warn)} .lvl.bad{color:var(--danger)}
 .zparams{display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:8px 10px; margin-top:8px}
@@ -517,7 +516,7 @@ select[data-gear]{font-weight:600}
 .bandE select[data-sb="t"]{min-width:104px; font-size:12.5px; padding:4px 6px}
 .chain-acts{display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; align-items:center}
 .slot-e-h select[data-zfx]{font-weight:600; flex:1 1 160px; min-width:0; max-width:100%}
-.chain-acts select[data-zadd],select[data-zbgear]{max-width:100%; min-width:0}
+.chain-acts select[data-zadd]{max-width:100%; min-width:0}
 .preview{border:1px dashed var(--line-2); border-radius:5px; padding:10px 12px; display:flex;
   gap:12px; align-items:center; flex-wrap:wrap}
 .preview .art{padding:0}
@@ -703,7 +702,6 @@ input[type="color"]{width:100%; height:34px; padding:2px; background:var(--panel
   .zpath .zio, .zpath .zar{ font-size:8px; }
   .zsongs{ font-size:9.5px; } .zsongs .k{ font-size:7.5px; }
   .lvl{ font-size:9px; }
-  .zbass{ padding-top:4px; gap:3px; }
 
   /* Une seule fiche : elle seule, sur toute la largeur, un peu plus grande. */
   body.imprime-une .grp:not(.a-imprimer), body.imprime-une article:not(.a-imprimer){ display:none !important; }
@@ -1513,9 +1511,6 @@ var EN = {
   "effet": "effect",
   "Niveau équilibré aux essais": "Level balanced in rehearsal",
   "Niveau à vérifier aux essais": "Level to check in rehearsal",
-  "Jeu": "Playing",
-  "doigts": "fingers",
-  "médiator": "pick",
   "Variante : {0}": "Variant: {0}",
   "Variante de « {0} »": "Variant of “{0}”",
   "déjà dans la chaîne": "already in the chain",
@@ -1526,10 +1521,6 @@ var EN = {
   "Catalogue Zoom indisponible : la fiche n'est pas contrôlée.": "Zoom catalogue unavailable: the preset is not checked.",
   "Catalogue Zoom indisponible : la fiche n'est pas modifiable ici.": "Zoom catalogue unavailable: the preset cannot be edited here.",
   "Conforme au B2 FOUR : {0} effets sur {1}.": "Fits the B2 FOUR: {0} of {1} effects.",
-  "Choisis la basse : ses réglages accompagnent le patch.": "Choose the bass: its settings go with the patch.",
-  "Tirant": "Gauge",
-  "Rondes nickel, plats…": "Nickel rounds, flats…",
-  "Médiator, épaisseur, position de la main…": "Pick, thickness, hand position…",
   "Patch du B2 FOUR": "B2 FOUR patch",
   "Numéro (001 à 300)": "Number (001 to 300)",
   "Nom sur l'appareil": "Name on the unit",
@@ -1570,7 +1561,8 @@ var EN = {
   "à vérifier": "to check",
   "Exporter la banque (.json)": "Export the bank (.json)",
   "Exporter toutes les fiches Zoom": "Export all Zoom presets",
-  "Basse inconnue ici : {0} — ses réglages sont conservés.": "Bass unknown here: {0} — its settings are kept.",
+  "La basse de cette fiche devient une fiche Instrument : « {0} ».": "The bass in this preset becomes an Instrument preset: “{0}”.",
+  "Basse inconnue ici : {0} — ses réglages ne sont pas repris.": "Bass unknown here: {0} — its settings are not carried over.",
   "Banque importée": "Imported bank",
   "Banque refusée : {0}": "Bank refused: {0}",
   "Banque importée : {0} fiches sur {1}.": "Bank imported: {0} of {1} presets.",
@@ -4074,12 +4066,81 @@ function migreFiche(p){
   return p;
 }
 
-function normalize(j){
-  if (Array.isArray(j.custom)) j.custom.forEach(migreFiche);
-  if (j.overrides && typeof j.overrides === "object"){
-    Object.keys(j.overrides).forEach(function(k){ migreFiche(j.overrides[k]); });
+/**
+ * Jusqu'à la 1.20, une fiche multi-effet portait aussi la basse et ses
+ * réglages. Les instruments ont leurs propres fiches : la basse en sort et
+ * devient une fiche Instrument, au même nom, pour le même morceau. Rien ne se
+ * perd, et la fiche multi-effet ne décrit plus que l'appareil.
+ *
+ * Le bloc est retiré dans tous les cas ; la fiche Instrument n'est créée que
+ * s'il désignait une basse. « ctx.ids » liste les identifiants occupés, pour
+ * que la nouvelle fiche n'en écrase aucune ; « ctx.sigs » les basses déjà
+ * sorties : un preset et sa variante portent souvent la même, elle ne sort
+ * qu'une fois. Seul un multi-effet est touché : sur un préampli, « bass » est
+ * un bouton.
+ */
+function sigBasse(o){
+  var c = {}, k;
+  for (k in o) if (Object.prototype.hasOwnProperty.call(o, k) &&
+                   ["id","name","tags","song","notes","maj"].indexOf(k) < 0) c[k] = o[k];
+  return JSON.stringify(c, Object.keys(c).sort());
+}
+function contexteBasse(){ return {ids:{}, sigs:{}}; }
+function detacheBasse(p, ctx){
+  if (!estB2(p) || !Object.prototype.hasOwnProperty.call(p, "bass")) return null;
+  var b = p.bass, o, k, ms, id, i = 2, sig;
+  delete p.bass;
+  if (!b || typeof b !== "object" || !b.gear) return null;
+  o = {kind:"bass", gear:String(b.gear), name:p.name || "", tags:(p.tags || []).slice()};
+  for (k in b){
+    if (Object.prototype.hasOwnProperty.call(b, k) && ["kind","gear","strings","gauge","jeu","tech"].indexOf(k) < 0) o[k] = clone(b[k]);
   }
-  if (Array.isArray(j.trash)) j.trash.forEach(function(x){ if (x) migreFiche(x.preset); });
+  o.strings = [b.strings, b.gauge].filter(Boolean).join(" · ");
+  o.tech = [b.jeu, b.tech].filter(Boolean).join(" · ");
+  ms = morceauxDe(p);
+  o.song = ms.length ? {title:ms[0].title, artist:ms[0].artist || ""} : null;
+  sig = sigBasse(o);
+  if (ctx.sigs[sig]) return null;
+  ctx.sigs[sig] = 1;
+  o.notes = "Réglages de basse repris de la fiche multi-effet « " + (p.name || "?") + " »" +
+            (ms.length > 1 ? ", qui sert aussi : " + ms.slice(1).map(cleDe).join(", ") : "") + ".";
+  id = (p.id || "u-multi") + "-basse";
+  while (ctx.ids[id]) id = (p.id || "u-multi") + "-basse-" + i++;
+  o.id = id; ctx.ids[id] = 1;
+  if (p.maj) o.maj = p.maj;
+  return o;
+}
+
+function normalize(j){
+  var pris = contexteBasse(), nees = [];
+  SEED.forEach(function(p){ pris.ids[p.id] = 1; });
+  (Array.isArray(j.custom) ? j.custom : []).forEach(function(p){ if (p && p.id) pris.ids[p.id] = 1; });
+  (Array.isArray(j.trash) ? j.trash : []).forEach(function(x){ if (x && x.preset && x.preset.id) pris.ids[x.preset.id] = 1; });
+  if (Array.isArray(j.custom)){
+    j.custom = j.custom.reduce(function(out, p){
+      migreFiche(p); out.push(p);
+      var b = detacheBasse(p, pris);
+      if (b) out.push(b);
+      return out;
+    }, []);
+  }
+  if (j.overrides && typeof j.overrides === "object"){
+    Object.keys(j.overrides).forEach(function(k){
+      migreFiche(j.overrides[k]);
+      var b = detacheBasse(j.overrides[k], pris);
+      if (b) nees.push(b);
+    });
+  }
+  if (Array.isArray(j.trash)){
+    j.trash = j.trash.reduce(function(out, x){
+      if (!x) return out;
+      migreFiche(x.preset); out.push(x);
+      var b = detacheBasse(x.preset, pris);
+      if (b) out.push({preset:b, at:x.at});
+      return out;
+    }, []);
+  }
+  if (nees.length) j.custom = (Array.isArray(j.custom) ? j.custom : []).concat(nees);
   return {
     v: 1,
     custom: Array.isArray(j.custom) ? j.custom : [],
@@ -4554,9 +4615,7 @@ function card(p){
 function gearsOf(p){
   if (p.kind === "board") return (p.slots || []).map(function(x){ return x.gear; });
   if (p.kind === "reaper") return [];
-  /* Le multi-effets, et la basse dont la fiche donne les réglages : filtrer sur
-     la BB734A doit ramener aussi les patchs pensés pour elle. */
-  if (estB2(p)) return ["b2four"].concat(p.bass && p.bass.gear ? [p.bass.gear] : []);
+  if (estB2(p)) return ["b2four"];
   return [gearId(p)];
 }
 
@@ -4649,7 +4708,7 @@ function passeQ(p){
              (p.chain||[]).map(function(s){
                return (s.plugin || s.fx || "") + " " + (s.role || "") + " " + (s.settings || "");
              }).join(" "),
-             p.bass && p.bass.gear ? gearName(gearOf(bassVue(p))) : "", p.variant || ""].join(" ");
+             p.variant || ""].join(" ");
   return plat(hay).indexOf(plat(ui.q)) >= 0;
 }
 
@@ -6114,7 +6173,6 @@ function removePreset(id){
 function gearsNeeded(p){
   var ids = p.kind === "board" ? (p.slots || []).map(function(x){ return x.gear; })
                                : (p.gear ? [p.gear] : []);
-  if (estB2(p) && p.bass && p.bass.gear) ids.push(p.bass.gear);
   var out = {};
   ids.forEach(function(k){ if ((S.gear || {})[k]) out[k] = clone(S.gear[k]); });
   return out;
@@ -6194,8 +6252,6 @@ function compareRows(a, b){
         if (va !== vb) out.push({l: String(zj + 1) + ". " + def.k, a: va, b: vb, diff: true, note:""});
       });
     }
-    var bga = a.bass ? gearName(gearOf(bassVue(a))) : "—", bgb = b.bass ? gearName(gearOf(bassVue(b))) : "—";
-    ligne("Basse", bga, bgb);
     return out;
   }
   if (a.kind === "board"){
@@ -6613,7 +6669,6 @@ function presetFile(p){
   var need = {}, ids = [], i;
   if (p.kind === "board") (p.slots || []).forEach(function(x){ ids.push(x.gear); });
   else if (p.gear) ids.push(p.gear);
-  if (estB2(p) && p.bass && p.bass.gear) ids.push(p.bass.gear);
   for (i=0;i<ids.length;i++){
     var g = (S.gear || {})[ids[i]];             /* seules les façades créées ici voyagent */
     if (g) need[ids[i]] = g;
@@ -6684,27 +6739,6 @@ function zMsg(o){
 function pad3(n){
   var s = String(n == null ? "" : n);
   return /^\d+$/.test(s) && s.length < 3 ? ("00" + s).slice(-3) : s;
-}
-
-/**
- * La basse d'une fiche Zoom, vue comme une fiche basse : les mêmes fonctions
- * dessinent ses boutons, donc elle se lit exactement comme sa fiche à part.
- */
-function bassVue(p){
-  var b = p && p.bass, o = {kind:"bass"}, k;
-  if (!b) return null;
-  for (k in b) if (Object.prototype.hasOwnProperty.call(b, k)) o[k] = b[k];
-  o.kind = "bass";
-  return o;
-}
-/** Une basse neuve pour la fiche : la façade choisie, ses valeurs de départ. */
-function bassNeuve(gear, ancienne){
-  var a = ancienne || {};
-  var b = {kind:"bass", gear:gear, strings:a.strings || "", gauge:a.gauge || "",
-           tech:a.tech || "", jeu:a.jeu || ""};
-  applyGearDefaults(b);
-  delete b.kind;
-  return b;
 }
 
 /* ------------------------------------------------------------ la carte */
@@ -6778,18 +6812,6 @@ function zoomLevel(p){
     (lv.note ? ' — ' + esc(lv.note) : "") + '</p>';
 }
 
-function zoomBassView(p){
-  var b = bassVue(p);
-  if (!b || !b.gear) return "";
-  var g = gearOf(b), lignes = [];
-  var cordes = [b.strings, b.gauge].filter(Boolean).join(" · ");
-  if (cordes) lignes.push('<p class="song"><b>' + esc("Cordes") + '</b> · ' + esc(cordes) + '</p>');
-  var jeu = [b.jeu ? t(b.jeu) : "", b.tech].filter(Boolean).join(" · ");
-  if (jeu) lignes.push('<p class="song"><b>' + esc("Jeu") + '</b> · ' + esc(jeu) + '</p>');
-  return '<div class="zbass"><p class="gearname">' + esc(gearName(g)) + '</p>' +
-         gearTags(b) + gearStrip(b) + lignes.join("") + '</div>';
-}
-
 function zoomBody(p){
   var meta = [], h = "";
   if (p.patch) meta.push(tf("Patch {0}", pad3(p.patch)));
@@ -6814,7 +6836,6 @@ function zoomBody(p){
   h += zoomLevel(p);
   h += zoomPath(p);
   h += zoomChainView(p);
-  h += zoomBassView(p);
   return h;
 }
 
@@ -6905,61 +6926,6 @@ function refreshZCheck(){
   if (z && draft && estB2(draft)) z.innerHTML = tHtml(zCheckHtml(draft));
 }
 
-function zoomBassEditor(p){
-  var b = bassVue(p), h = '<fieldset style="--acc:var(--bass)"><legend>Basse</legend>';
-  h += '<label class="fld">Instrument<select data-zbgear><option value="">—</option>' +
-    gearList("bass").map(function(x){
-      return '<option value="' + esc(x.id) + '"' + (b && b.gear === x.id ? " selected" : "") + '>' +
-             esc(gearName(x.g)) + '</option>';
-    }).join("") + '</select></label>';
-  if (!b || !b.gear) return h + '<p class="hint">Choisis la basse : ses réglages accompagnent le patch.</p></fieldset>';
-  var g = gearOf(b), i, c, v, off;
-  if (g.modes){
-    h += '<div class="seg" data-seg="bass.mode" role="tablist">' + g.modes.options.map(function(o){
-      return '<button role="tab" data-v="' + esc(o) + '" aria-selected="' + (b.mode === o) + '">' + esc(cap(o)) + '</button>';
-    }).join("") + '</div>';
-  }
-  var toggles = [];
-  for (i=0;i<g.controls.length;i++){
-    c = g.controls[i];
-    if (c.t === "switch") toggles.push('<button class="tg" data-tg="bass.' + esc(c.k) + '" aria-pressed="' +
-                                       !!getPath(b, c.k) + '">' + esc(c.l) + '</button>');
-  }
-  if (toggles.length) h += '<div class="toggles">' + toggles.join("") + '</div>';
-  for (i=0;i<g.controls.length;i++){
-    c = g.controls[i];
-    if (c.t === "switch") continue;
-    v = ctrlValue(b, c); off = ctrlOff(g, b, c);
-    if (c.t === "select"){
-      h += '<label class="fld sel-c">' + esc(ctrlLabel(g, b, c)) + '<select data-sel="bass.' + esc(c.k) + '"' +
-        (off ? " disabled" : "") + '>' + selOpts(c).map(function(o){
-          return '<option value="' + esc(o) + '"' + (selValue(c, v) === o ? " selected" : "") + '>' + esc(o) + '</option>';
-        }).join("") + '</select></label>';
-    } else if (c.t === "clock"){
-      h += sl("bass." + c.k, ctrlLabel(g, b, c), v, -5, 5, c.u === "pct" ? 0.1 : 0.25,
-              off ? "hors circuit" : ctrlText(c, v), off);
-    } else if (c.t === "balance"){
-      h += sl("bass." + c.k, c.l + " " + (c.a || "1") + " ⇄ " + (c.b || "2"), v,
-              c.min || 0, c.max || 100, c.step || 2, balLabel(v, c), off);
-    } else {
-      h += sl("bass." + c.k, c.l, v, c.min, c.max, c.step, ctrlText(c, v), off);
-    }
-  }
-  h += '<div class="row">' +
-    '<label class="fld">Cordes<input type="text" data-f="bass.strings" value="' + esc(b.strings || "") +
-      '" placeholder="' + esc("Rondes nickel, plats…") + '"></label>' +
-    '<label class="fld">Tirant<input type="text" data-f="bass.gauge" value="' + esc(b.gauge || "") +
-      '" placeholder="45-105"></label></div>' +
-    '<div class="row">' +
-    '<label class="fld">Jeu<select data-sel="bass.jeu"><option value="">—</option>' +
-      ["doigts", "médiator"].map(function(o){
-        return '<option value="' + esc(o) + '"' + (b.jeu === o ? " selected" : "") + '>' + esc(o) + '</option>';
-      }).join("") + '</select></label>' +
-    '<label class="fld">Technique<input type="text" data-f="bass.tech" value="' + esc(b.tech || "") +
-      '" placeholder="' + esc("Médiator, épaisseur, position de la main…") + '"></label></div>';
-  return h + '</fieldset>';
-}
-
 function zoomEditor(p){
   var Z = zoomCatalogue(), h = "";
   if (!Z) return '<p class="hint">' + esc("Catalogue Zoom indisponible : la fiche n'est pas modifiable ici.") + '</p>';
@@ -7005,7 +6971,6 @@ function zoomEditor(p){
   h += '</fieldset>';
 
   h += zoomSongsEditor(p);
-  h += zoomBassEditor(p);
 
   h += '<fieldset style="--acc:var(--zoom)"><legend>Chaîne d\'effets</legend>';
   h += '<p class="hint">Dans l\'ordre du signal, ' + Z.LIMITS.maxFx + ' effets au plus, un seul ampli et une seule pédale. ' +
@@ -7092,7 +7057,7 @@ function zoomSongsEditor(p){
   return h + '</div></fieldset>';
 }
 
-/** Une fiche Zoom vierge, la basse en façade par défaut. */
+/** Une fiche Zoom vierge. */
 function blankZoom(id){
   var Z = zoomCatalogue();
   var p = Z ? Z.blankPreset(id) : {id:id, kind:"multi", gear:"b2four", name:"", tags:[], chain:[],
@@ -7100,7 +7065,6 @@ function blankZoom(id){
   p.song = null;
   p.songs = [];
   p.family = p.family || "";
-  p.bass = bassNeuve(DEFAULT_GEAR.bass);
   return p;
 }
 
@@ -7143,7 +7107,7 @@ function enveloppeBanque(set){
   var Z = zoomCatalogue();
   var fiches = banqueDe(set).map(clone), gear = {};
   fiches.forEach(function(p){
-    [p.gear, p.bass && p.bass.gear].forEach(function(k){ if (k && (S.gear || {})[k]) gear[k] = clone(S.gear[k]); });
+    if (p.gear && (S.gear || {})[p.gear]) gear[p.gear] = clone(S.gear[p.gear]);
   });
   return Z.bankEnvelope(set ? set.name : t("Toutes les fiches Zoom"), {di: set ? set.di || null : null}, fiches, gear);
 }
@@ -7258,11 +7222,25 @@ function ajouteFiche(env){
   var manque = (p.kind === "board" ? (p.slots || []).map(function(x){ return x.gear; })
                                    : (p.gear ? [p.gear] : [])).filter(function(k){ return !allGear()[k]; });
   if (manque.length) return {ok:false, errors:[{m:"Façade absente : {0}", a:[manque.join(", ")]}], warnings:warnings};
-  if (estB2(p) && p.bass && p.bass.gear && !allGear()[p.bass.gear]){
-    warnings.push({m:"Basse inconnue ici : {0} — ses réglages sont conservés.", a:[p.bass.gear]});
-  }
+  /* Un fichier d'avant la 1.21 porte la basse dans la fiche : elle entre à
+     côté, en fiche Instrument, comme à la mise à jour. */
+  var pris = contexteBasse(), basse;
+  library().forEach(function(x){
+    pris.ids[x.id] = 1;
+    if (x.kind === "bass") pris.sigs[sigBasse(x)] = 1;      /* déjà là : elle n'entre pas deux fois */
+  });
+  pris.ids[p.id] = 1;
+  basse = detacheBasse(p, pris);
   S.custom.push(p);
-  return {ok:true, preset:p, ancien:ancien, errors:[], warnings:warnings};
+  if (basse && !allGear()[basse.gear]){
+    warnings.push({m:"Basse inconnue ici : {0} — ses réglages ne sont pas repris.", a:[basse.gear]});
+    basse = null;
+  }
+  if (basse){
+    S.custom.push(basse);
+    warnings.push({m:"La basse de cette fiche devient une fiche Instrument : « {0} ».", a:[basse.name]});
+  }
+  return {ok:true, preset:p, basse:basse, ancien:ancien, errors:[], warnings:warnings};
 }
 
 /** Une banque : chaque fiche entre seule, et la configuration devient une setlist. */
@@ -7967,8 +7945,7 @@ document.getElementById("veil").addEventListener("input", function(e){
     setPath(draft, key, v);
     var out = document.querySelector('[data-out="' + key + '"]');
     if (out){
-      /* La basse d'une fiche Zoom se lit sur sa propre façade. */
-      var c = key.indexOf("bass.") === 0 && draft.bass ? findCtrl(bassVue(draft), key.slice(5)) : findCtrl(draft, key);
+      var c = findCtrl(draft, key);
       out.textContent = c ? ctrlText(c, v) : String(v).replace(".", ",");
     }
     return;
@@ -8006,10 +7983,6 @@ document.getElementById("veil").addEventListener("input", function(e){
   }
 
   if (estB2(draft)){
-    if (t.hasAttribute("data-zbgear")){
-      draft.bass = t.value ? bassNeuve(t.value, draft.bass) : null;
-      refreshBody(); return;
-    }
     var zsk = t.getAttribute("data-zsk");
     if (zsk){
       var zs = draft.songs[parseInt(t.closest("[data-zs]").getAttribute("data-zs"), 10)];
@@ -8143,7 +8116,7 @@ window.__pb = {
   migreFiche: migreFiche, pluginDef: pluginDef,
   zoomBody: zoomBody, zoomEditor: zoomEditor, zCheckHtml: zCheckHtml, ajouteFiche: ajouteFiche,
   importerBanque: importerBanque, banqueDe: banqueDe, enveloppeBanque: enveloppeBanque, exportBank: exportBank,
-  creerVariante: creerVariante, blank: blank, bassVue: bassVue, zoomBankSection: zoomBankSection,
+  creerVariante: creerVariante, blank: blank, detacheBasse: detacheBasse, zoomBankSection: zoomBankSection,
   apercuFiche: apercuFiche, compareRows: compareRows, zMsg: zMsg,
   morceauxDe: morceauxDe, clesMorceaux: clesMorceaux, couverture: couverture, zoomSongsEditor: zoomSongsEditor,
   estB2: estB2, morceauDeCle: morceauDeCle, morceauxEnregistres: morceauxEnregistres, KINDS: KINDS,

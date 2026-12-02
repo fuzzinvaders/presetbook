@@ -10,7 +10,7 @@ données : elles vivent dans un volume que l'image ne connaît pas.
 Pour rester sur une version précise plutôt que de suivre la pointe :
 
 ```yaml
-image: ghcr.io/fuzzinvaders/presetbook:v1.20.1   # au lieu de :latest
+image: ghcr.io/fuzzinvaders/presetbook:v1.21.0   # au lieu de :latest
 ```
 
 Et pour savoir laquelle tourne chez toi, sans fouiller le conteneur :
@@ -19,6 +19,24 @@ Et pour savoir laquelle tourne chez toi, sans fouiller le conteneur :
 curl -s https://ton-domaine/healthz
 docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' presetbook
 ```
+
+---
+
+## 1.21.0 — 2 décembre 2026
+
+### Changed
+
+- **Une fiche multi-effet ne porte plus la basse.** La basse a sa propre fiche, dans *Instrument*, avec ses réglages,
+  ses cordes et le jeu ; les deux se retrouvent par leurs morceaux — filtre sur l'un, ou onglet *Morceaux*. La
+  section *Basse* quitte l'éditeur du B2 FOUR et la carte, et une fiche multi-effet ne remonte plus sur la marque
+  de la basse.
+- **Rien ne se perd au passage.** À l'ouverture, le bloc `bass` d'une fiche du B2 FOUR devient une fiche
+  *Instrument* au même nom, avec les mêmes tags et les mêmes réglages, pour le premier morceau de la fiche ; cordes
+  et tirant vont dans *Cordes*, jeu et technique dans *Main droite*, et ses notes disent de quelle fiche elle vient
+  et quels autres morceaux celle-ci sert. Un preset et sa variante qui portent la même basse n'en donnent qu'une.
+  Même chose à l'import d'un fichier ou d'une banque d'avant la 1.21. Une fiche à la corbeille y emmène sa basse.
+- Les exemples (`indie-drive.presetbook.json`, `yaser-exemple.b2four-bank.json`) et le schéma JSON n'ont plus de
+  bloc basse ; le schéma note seulement qu'un fichier plus ancien peut encore en porter un.
 
 ---
 

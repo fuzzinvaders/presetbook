@@ -19,7 +19,7 @@ ici, et la section [Le matériel](#le-matériel) explique comment le déclarer.
 | **Pédale** | l'effet choisi et ses réglages, avec le dessin du boîtier |
 | **Pédalier** | des pédales dans l'ordre du signal, chacune avec ses réglages et son état |
 | **Chaîne** | le tempo, l'accordage, et les plugins dans l'ordre, avec leurs vrais paramètres |
-| **Multi-effet** | un appareil qui réunit plusieurs effets. Pour le Zoom B2 FOUR : un patch, avec son numéro, ses effets et son ampli dans l'ordre, la basse et son jeu, le niveau à vérifier |
+| **Multi-effet** | un appareil qui réunit plusieurs effets. Pour le Zoom B2 FOUR : un patch, avec son numéro, ses effets et son ampli dans l'ordre, le niveau à vérifier |
 
 Chaque fiche peut être rattachée à un **morceau** (titre et artiste). C'est ce qui permet de
 rassembler d'un côté la basse, l'ampli et la chaîne d'une même reprise.
@@ -461,9 +461,12 @@ ses boutons ; les outils ci-dessous sont propres au B2 FOUR.
 Une fiche du B2 FOUR décrit un patch du multi-effets basse, pensé comme une **famille sonore** (Clean Rock, Indie
 Drive, Punk Attack…) qui sert plusieurs morceaux, et non comme un patch par morceau : quelques familles jouent tout
 un set avec peu de changements au pédalier. Elle porte son numéro (001 à 300), la liste des morceaux servis, les
-effets dans l'ordre du signal — cinq au plus, un seul ampli, une seule pédale —, chacun avec ses paramètres sous leur nom exact, la basse
-avec ses boutons, ses cordes et le jeu, et un **niveau à vérifier** en groupe : aucun réglage ne donne le volume
+effets dans l'ordre du signal — cinq au plus, un seul ampli, une seule pédale —, chacun avec ses paramètres sous leur nom exact, et un
+**niveau à vérifier** en groupe : aucun réglage ne donne le volume
 final, il se constate aux essais et se note.
+
+La basse a sa propre fiche, dans **Instrument** : la fiche du B2 FOUR ne décrit que l'appareil. Les deux se
+retrouvent par leurs morceaux.
 
 Les 104 effets et leurs plages viennent des documents de ZOOM ; rien n'y est inventé. Le baffle est compris dans
 chaque modèle d'ampli (le B2 FOUR n'en propose pas à part), et le **DI MODEL** est un réglage de l'appareil, pas

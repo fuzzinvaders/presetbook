@@ -19,7 +19,7 @@ explains how to declare it.
 | **Pedal** | the chosen effect and its settings, with the enclosure drawn |
 | **Pedalboard** | pedals in signal order, each with its settings and its state |
 | **Chain** | tempo, tuning, and the plugins in order, with their real parameters |
-| **Multi-effect** | a unit that holds several effects. For the Zoom B2 FOUR: a patch, with its number, its effects and amp in order, the bass and how it is played, the level to check |
+| **Multi-effect** | a unit that holds several effects. For the Zoom B2 FOUR: a patch, with its number, its effects and amp in order, the level to check |
 
 Any preset can be attached to a **song** (title and artist). That is what gathers the bass, the amp
 and the chain of one cover in a single place.
@@ -437,9 +437,11 @@ are the B2 FOUR's own.
 A B2 FOUR preset describes a patch of the bass multi-effects, thought of as a **sound family** (Clean Rock, Indie
 Drive, Punk Attack…) that serves several songs, not one patch per song: a few families play a whole set with few
 pedal changes. It holds its number (001 to 300), the list of songs it serves, the effects in signal order
-— five at most, a single amp, a single pedal —, each with its parameters under their exact name, the bass with its
-knobs, strings and playing style, and a **level to check** with the band: no setting tells the final volume, it is
-heard in rehearsal and written down.
+— five at most, a single amp, a single pedal —, each with its parameters under their exact name, and a **level
+to check** with the band: no setting tells the final volume, it is heard in rehearsal and written down.
+
+The bass has its own preset, under **Instrument**: a B2 FOUR preset only describes the unit. The two find each other
+through their songs.
 
 The 104 effects and their ranges come from ZOOM's documents; nothing is made up. The cabinet is part of each amp
 model (the B2 FOUR offers none separately), and the **DI MODEL** is a setting of the unit, not of a patch: it is

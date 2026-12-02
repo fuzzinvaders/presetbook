@@ -122,7 +122,7 @@ function schema() {
         properties: {
           v: { const: Z.FORMAT }, presetbook: { const: "preset" },
           preset: { $ref: "#/$defs/fiche" },
-          gear: { type: "object", description: "Façades personnelles dont la fiche a besoin (une basse dessinée dans Presetbook)." }
+          gear: { type: "object", description: "Façades personnelles dont la fiche a besoin." }
         }
       },
       enveloppeBanque: {
@@ -161,7 +161,7 @@ function schema() {
               properties: { title: { type: "string", minLength: 1 }, artist: { type: "string" } } } },
           song: { type: "null", description: "Remplacé par « songs » ; une fiche 1.14 qui le porte est convertie à l'import." },
           tags: { type: "array", items: { type: "string" }, description: "Styles." },
-          bass: { anyOf: [{ $ref: "#/$defs/basse" }, { type: "null" }] },
+          bass: { description: "Jusqu'à la 1.20 : la basse de la fiche. Elle devient une fiche Instrument à l'import." },
           chain: {
             type: "array", maxItems: Z.LIMITS.maxFx, items: { $ref: "#/$defs/bloc" },
             allOf: [
@@ -176,15 +176,6 @@ function schema() {
           variantOf: { anyOf: [{ type: "string" }, { type: "null" }], description: "Identifiant de la fiche dont celle-ci est une variante." },
           notes: { type: "string" },
           maj: { type: "string", description: "Date de dernière modification (ISO 8601)." }
-        }
-      },
-      basse: {
-        type: "object", required: ["gear"],
-        description: "La basse et ses réglages, avec les clés de sa façade dans Presetbook (pour la BB734A : mode, balance, eq.b, eq.m, eq.t).",
-        properties: {
-          gear: { type: "string" }, mode: { type: "string" },
-          strings: { type: "string" }, gauge: { type: "string" },
-          jeu: { enum: ["doigts", "médiator", ""] }, tech: { type: "string" }
         }
       },
       bloc: {

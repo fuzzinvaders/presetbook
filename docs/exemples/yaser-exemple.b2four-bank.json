@@ -30,20 +30,6 @@
         "garage-rock",
         "rock-alternatif"
       ],
-      "bass": {
-        "gear": "bb734a",
-        "mode": "actif",
-        "balance": 50,
-        "eq": {
-          "b": 0.5,
-          "m": 1,
-          "t": 1
-        },
-        "strings": "Rondes nickel",
-        "gauge": "45-105",
-        "jeu": "médiator",
-        "tech": "Dunlop Ultex 0,60 mm, croches régulières, attaque franche près du micro chevalet"
-      },
       "chain": [
         {
           "fx": "DYNAMIC COMPRESSOR",
