@@ -215,6 +215,103 @@
     return out;
   }
 
+  /**
+   * Deflate à codes de Huffman fixes (RFC 1951, type 1) avec recherche de
+   * répétitions sur 32 Ko, dans une enveloppe zlib (RFC 1950).
+   *
+   * Un état Melda se range dans des blocs de 256 octets : il faut donc le
+   * compresser vraiment, comme le plugin, pour retrouver ses tailles. Le
+   * format est le standard — n'importe quel inflate le lit, celui du plugin
+   * comme le nôtre ou celui de Node.
+   */
+  var LONG_BASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  var LONG_EXTRA = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  var DIST_BASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,
+                   6145,8193,12289,16385,24577];
+  var DIST_EXTRA = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+
+  function zlibDeflate(data) {
+    var out = [], acc = 0, nb = 0;
+    function bits(v, len) {                        /* bits de poids faible d'abord */
+      acc |= v << nb; nb += len;
+      while (nb >= 8) { out.push(acc & 0xff); acc >>>= 8; nb -= 8; }
+    }
+    function code(c, len) {                        /* un code de Huffman s'écrit retourné */
+      var r = 0, i;
+      for (i = 0; i < len; i++) { r = (r << 1) | (c & 1); c >>= 1; }
+      bits(r, len);
+    }
+    function litteral(v) {
+      if (v < 144) code(0x30 + v, 8);
+      else if (v < 256) code(0x190 + v - 144, 9);
+      else if (v < 280) code(v - 256, 7);
+      else code(0xc0 + v - 280, 8);
+    }
+    function repetition(len, dist) {
+      var i = 0;
+      while (i < 28 && LONG_BASE[i + 1] <= len) i++;
+      litteral(257 + i);
+      if (LONG_EXTRA[i]) bits(len - LONG_BASE[i], LONG_EXTRA[i]);
+      var d = 0;
+      while (d < 29 && DIST_BASE[d + 1] <= dist) d++;
+      code(d, 5);
+      if (DIST_EXTRA[d]) bits(dist - DIST_BASE[d], DIST_EXTRA[d]);
+    }
+    out.push(0x78, 0xda);                          /* zlib, fenêtre 32 Ko, compression maximale */
+    bits(1, 1); bits(1, 2);                        /* dernier bloc, Huffman fixe */
+    var tete = {}, prec = new Int32Array(data.length), i = 0, j, k, cle;
+    function inscrit(p) {
+      if (p + 2 >= data.length) return;
+      cle = data[p] | (data[p + 1] << 8) | (data[p + 2] << 16);
+      prec[p] = tete[cle] === undefined ? -1 : tete[cle];
+      tete[cle] = p;
+    }
+    while (i < data.length) {
+      var meilleur = 0, dist = 0;
+      if (i + 2 < data.length) {
+        cle = data[i] | (data[i + 1] << 8) | (data[i + 2] << 16);
+        var cand = tete[cle], essais = 0;
+        while (cand !== undefined && cand >= 0 && i - cand <= 32768 && essais++ < 128) {
+          k = 0;
+          while (k < 258 && i + k < data.length && data[cand + k] === data[i + k]) k++;
+          if (k > meilleur) { meilleur = k; dist = i - cand; if (k === 258) break; }
+          cand = prec[cand];
+        }
+      }
+      if (meilleur >= 3) {
+        repetition(meilleur, dist);
+        for (j = 0; j < meilleur; j++) inscrit(i + j);
+        i += meilleur;
+      } else {
+        litteral(data[i]);
+        inscrit(i);
+        i++;
+      }
+    }
+    litteral(256);                                 /* fin de bloc */
+    if (nb > 0) out.push(acc & 0xff);
+    var a = adler32(data);
+    out.push((a >>> 24) & 0xff, (a >>> 16) & 0xff, (a >>> 8) & 0xff, a & 0xff);
+    return new Uint8Array(out);
+  }
+
+  /**
+   * L'état d'un plugin MeldaProduction tel que Reaper le range : deux blocs
+   * identiques, chacun précédé de sa taille (4 octets) et d'un drapeau (1 pour
+   * le premier, 0 pour le second), l'état compressé complété de zéros jusqu'à
+   * cette taille — le premier multiple de 256 qui le contient. Relevé sur sept
+   * états réels (MCompressor, MSaturator, MTuner) : un seul bloc, ou une taille
+   * qui ne correspond pas, et le plugin s'ouvre sur ses réglages par défaut.
+   */
+  function meldaChunk(state) {
+    var z = zlibDeflate(state), taille = Math.max(256, Math.ceil(z.length / 256) * 256);
+    var out = new Uint8Array(16 + 2 * taille);
+    function u32(o, v) { out[o] = v & 0xff; out[o + 1] = (v >>> 8) & 0xff; out[o + 2] = (v >>> 16) & 0xff; out[o + 3] = (v >>> 24) & 0xff; }
+    u32(0, taille); u32(4, 1); out.set(z, 8);
+    u32(8 + taille, taille); u32(12 + taille, 0); out.set(z, 16 + taille);
+    return out;
+  }
+
   /* ------------------------------------------------------------- lecture */
 
   function parse(text) {
@@ -524,7 +621,7 @@
       var thr = findAttr(tree, "#threshold"), rat = findAttr(tree, "#ratio");
       meldaGraph(tree, thr ? thr.v : 0, rat ? rat.v : 0);
     }
-    return concatBytes([b64ToBytes(fx.meldaPrefix), zlibStore(buildMelda(tree))]);
+    return meldaChunk(buildMelda(tree));
   }
 
   /* --------------------------------------------------------------- ReaEQ */
@@ -1090,6 +1187,7 @@
     EQ_TYPES: EQ_TYPES, EQ_TYPE_IDS: EQ_TYPE_IDS, EQ_TYPE_NAMES: EQ_TYPE_NAMES,
     eqTypeId: eqTypeId, BOD_KEYS: BOD_KEYS,
     MELDA_PARAMS: MELDA_PARAMS, zlibInflate: zlibInflate, zlibStore: zlibStore,
+    zlibDeflate: zlibDeflate, meldaChunk: meldaChunk,
     parseMelda: parseMelda, buildMelda: buildMelda,
     JS_FX: JS_FX, migreMaillon: migreMaillon
   };

@@ -9,7 +9,7 @@ update has ever required touching your data: it lives in a volume the image know
 To stay on a given version rather than following the tip:
 
 ```yaml
-image: ghcr.io/fuzzinvaders/presetbook:v1.20.0   # instead of :latest
+image: ghcr.io/fuzzinvaders/presetbook:v1.20.1   # instead of :latest
 ```
 
 And to find out which one is running on your machine, without digging through the container:
@@ -18,6 +18,20 @@ And to find out which one is running on your machine, without digging through th
 curl -s https://your-domain/healthz
 docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' presetbook
 ```
+
+---
+
+## 1.20.1 — 2 December 2026
+
+### Fixed
+
+- **An MCompressor, MSaturator or MTuner exported to Reaper opened on its default settings.** A MeldaProduction
+  plugin state carries two identical blocks, each preceded by its size and padded with zeros up to it; Presetbook
+  wrote only one, uncompressed, under a header announcing 512 bytes, and the plugin gave up reading. States are now
+  written the way the plugin stores them — compressed, in two blocks of 256 or 512 bytes —, checked against seven
+  real states and read back by an independent zlib. The fault hit every chain built or edited in Presetbook; a chain
+  imported and re-exported unchanged was not affected. **Re-export the chains concerned** to get your settings back
+  in Reaper.
 
 ---
 

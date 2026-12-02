@@ -10,7 +10,7 @@ données : elles vivent dans un volume que l'image ne connaît pas.
 Pour rester sur une version précise plutôt que de suivre la pointe :
 
 ```yaml
-image: ghcr.io/fuzzinvaders/presetbook:v1.20.0   # au lieu de :latest
+image: ghcr.io/fuzzinvaders/presetbook:v1.20.1   # au lieu de :latest
 ```
 
 Et pour savoir laquelle tourne chez toi, sans fouiller le conteneur :
@@ -19,6 +19,20 @@ Et pour savoir laquelle tourne chez toi, sans fouiller le conteneur :
 curl -s https://ton-domaine/healthz
 docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' presetbook
 ```
+
+---
+
+## 1.20.1 — 2 décembre 2026
+
+### Corrigé
+
+- **Un MCompressor, un MSaturator ou un MTuner exporté vers Reaper s'ouvrait sur ses réglages par défaut.** Un état
+  de plugin MeldaProduction porte deux blocs identiques, chacun précédé de sa taille et complété de zéros jusqu'à
+  elle ; Presetbook n'en écrivait qu'un, non compressé, sous un en-tête annonçant 512 octets, et le plugin abandonnait
+  la lecture. Les états s'écrivent maintenant comme le plugin les range — compressés, en deux blocs de 256 ou
+  512 octets —, vérifiés contre sept états réels et relus par un zlib indépendant. Le défaut touchait toute chaîne
+  composée ou retouchée dans Presetbook ; une chaîne importée et réexportée sans changement n'était pas concernée.
+  **Réexporte les chaînes concernées** pour retrouver tes réglages dans Reaper.
 
 ---
 
