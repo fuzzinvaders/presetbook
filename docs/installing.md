@@ -136,7 +136,7 @@ changes to the compose files themselves.
 | `ALLOW_REGISTER` | empty | `1` to open account creation to everyone |
 | `SESSION_DAYS` | `30` | session lifetime |
 | `SECURE_COOKIES` | empty | `1` to force the `Secure` cookie |
-| `BASIC_AUTH` | empty | `user:password` — an HTTP gate in front of the whole site except `/healthz` |
+| `BASIC_AUTH` | empty | `user:password` — an HTTP gate in front of the whole site except `/healthz`, public links included |
 | `DEMO_LOGIN` | empty | `username:password` — public demo account, see below |
 
 An `environment` block is written **either** as a mapping (`KEY: "value"`) **or** as a list

@@ -138,7 +138,7 @@ récupérer une évolution des fichiers compose eux-mêmes.
 | `ALLOW_REGISTER` | vide | `1` pour ouvrir la création de comptes à tout le monde |
 | `SESSION_DAYS` | `30` | durée d'une session |
 | `SECURE_COOKIES` | vide | `1` pour forcer le cookie `Secure` |
-| `BASIC_AUTH` | vide | `utilisateur:motdepasse` — barrière HTTP devant tout le site sauf `/healthz` |
+| `BASIC_AUTH` | vide | `utilisateur:motdepasse` — barrière HTTP devant tout le site sauf `/healthz`, liens publics compris |
 | `DEMO_LOGIN` | vide | `identifiant:motdepasse` — compte de démonstration public, voir plus bas |
 
 Un bloc `environment` se rédige **soit** en table (`CLE: "valeur"`), **soit** en liste

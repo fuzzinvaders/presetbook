@@ -727,6 +727,19 @@ input[type="color"]{width:100%; height:34px; padding:2px; background:var(--panel
 .toast.show{opacity:1}
 .toast{display:flex; align-items:center; gap:12px}
 .toast .btn{flex:none; padding:3px 10px; font-size:12px}
+/* La page d'un lien public : une fiche, en lecture seule. Ce qui sert à gérer
+   une bibliothèque disparaît ; la langue reste, dans le menu. */
+body.vue-publique .bar, body.vue-publique .filters, body.vue-publique .listbar, body.vue-publique .dropzone,
+body.vue-publique #btn-new, body.vue-publique #btn-gear, body.vue-publique #btn-shared, body.vue-publique #btn-sets,
+body.vue-publique #btn-io, body.vue-publique #btn-print, body.vue-publique #btn-install, body.vue-publique #btn-awake,
+body.vue-publique #who, body.vue-publique .menu-sep{display:none !important}
+.pub-band{border:1px solid var(--line); border-radius:6px; padding:10px 14px; margin:0 0 14px; background:var(--panel-2);
+  display:flex; flex-direction:column; gap:4px}
+.pub-band p{margin:0}
+.pub-band .mini{color:var(--ink-3)}
+.lien-url{width:100%; min-width:0; font:inherit; font-size:13px; padding:7px 9px; border:1px solid var(--line-2);
+  border-radius:5px; background:var(--panel); color:var(--ink)}
+@media print{ .pub-band{display:none} }
 @media (prefers-reduced-motion:reduce){*{transition:none !important}}
 </style>
 
@@ -1092,7 +1105,34 @@ var EN = {
   "Fiche partagée : {0}": "Preset shared: {0}",
   "Fiche republiée : {0}": "Preset re-published: {0}",
   "Fiche retirée de l'étagère.": "Preset removed from the shelf.",
-  "La propose aux autres comptes de ce serveur": "Offers it to the other accounts on this server",
+  "Par un lien public, ou sur l'étagère de ce serveur": "Through a public link, or on this server's shelf",
+  "Lien public": "Public link",
+  "Étagère du serveur": "Server shelf",
+  "La propose aux autres comptes de ce serveur : ils la voient dans « Fiches partagées » et peuvent la reprendre chez eux.":
+    "Offers it to the other accounts on this server: they see it in “Shared presets” and can take a copy.",
+  "Publier sur l'étagère": "Publish on the shelf",
+  "Toute personne qui a ce lien voit la fiche, sans compte, et peut l'enregistrer. C'est une copie : tes retouches n'y paraissent qu'une fois le lien mis à jour.":
+    "Anyone with this link sees the preset, without an account, and can save it. It is a copy: your edits only show once the link is updated.",
+  "Créer le lien": "Create the link",
+  "Copie du {0}. Tes retouches n'y paraissent qu'une fois le lien mis à jour.":
+    "Copy from {0}. Your edits only show once the link is updated.",
+  "Mettre à jour": "Update",
+  "Retirer le lien": "Remove the link",
+  "Tes autres liens publics": "Your other public links",
+  "Liens publics indisponibles.": "Public links unavailable.",
+  "Lien créé. Copie-le pour le transmettre.": "Link created. Copy it to pass it on.",
+  "Lien mis à jour : il montre la fiche telle qu'elle est maintenant.": "Link updated: it shows the preset as it is now.",
+  "Lien retiré : il ne montre plus rien.": "Link removed: it no longer shows anything.",
+  "Fiche partagée": "Shared preset",
+  "copie du {0}": "copy from {0}",
+  "Lecture seule. « Exporter » l'enregistre en fichier ; avec un compte sur ce serveur, « Ajouter à ma bibliothèque » en fait ta copie, que tu pourras modifier.":
+    "Read only. “Export” saves it as a file; with an account on this server, “Add to my library” makes it your own copy, which you can edit.",
+  "Ajouter à ma bibliothèque": "Add to my library",
+  "Ce lien ne mène à aucune fiche : son auteur l'a retiré, ou l'adresse est incomplète.":
+    "This link leads to no preset: its author removed it, or the address is incomplete.",
+  "Ouvrir Presetbook": "Open Presetbook",
+  "lecture seule": "read only",
+  "Ta copie de la fiche, à modifier à ta guise": "Your copy of the preset, to edit as you like",
   "Le compte de démonstration ne publie pas.": "The demo account does not publish.",
   "Cette fiche est incomplète.": "This preset is incomplete.",
   "Tu as déjà publié beaucoup de fiches.": "You have already published a lot of presets.",
@@ -3183,6 +3223,9 @@ function writeLocal(){
 }
 
 function save(){
+  /* Une fiche vue par un lien public n'appartient pas à qui la regarde : rien
+     ne s'écrit, ni sur le serveur ni dans le navigateur. */
+  if (vuePub) return Promise.resolve(false);
   S.updated = new Date().toISOString();
   var payload = JSON.stringify(S, null, 1);
   if (store.api){
@@ -3849,6 +3892,7 @@ function loadFromApi(){
     render();
     setStore("api", session.isDemo ? t("démonstration — remise à zéro au redémarrage")
                                    : tf("presets de {0}", session.user.name));
+    prendreLien();
   });
 }
 
@@ -3999,7 +4043,10 @@ function mountKofi(){
 }
 
 function boot(){
+  var jeton = lienDemande();
+  if (jeton){ bootPublic(jeton); return; }
   readInvite();
+  readAPrendre();
   readUrlFilter();
   setupInstall();
   applyLang();
@@ -4588,6 +4635,7 @@ function card(p){
     if (p[ex[xi].k]) h += '<p class="song"><b>' + esc(ex[xi].l) + '</b> · ' + esc(p[ex[xi].k]) + '</p>';
   }
 
+  if (vuePub){ h += piedPublic(p); return h + "</div></article>"; }
   h += '<div class="card-f"><button class="btn small" data-act="edit">Modifier</button>' +
        '<button class="btn small ghost" data-act="dup">Dupliquer</button>' +
        (estB2(p)
@@ -4601,7 +4649,7 @@ function card(p){
        ' title="Imprime cette fiche seule, sur une page">Imprimer</button>' +
        (session.user && !session.isDemo
          ? '<button class="btn small ghost" data-act="share"' +
-           ' title="La propose aux autres comptes de ce serveur">Partager</button>' : "") +
+           ' title="Par un lien public, ou sur l\'étagère de ce serveur">Partager</button>' : "") +
        (p.kind === "reaper" && window.RFX && (p.chain || []).length
          ? '<button class="btn small ghost" data-act="rfx"' +
            ' title="Écrit un fichier de chaîne pour Reaper">.RfxChain</button>' : "") +
@@ -4922,6 +4970,7 @@ function majLabel(iso){
 }
 
 function render(){
+  if (vuePub) return renderPublic();
   var L = library(), shown = trier(L.filter(matches));
 
   /* Une setlist ouverte est une portée, pas un filtre d'un onglet : les
@@ -6474,6 +6523,240 @@ function sharePreset(id){
   }, function(err){ toast(err.message); });
 }
 
+/* ============================ lien public ============================
+   Une fiche montrée à qui a le lien, sans compte. Le serveur en garde une
+   copie figée ; la page s'ouvre en lecture seule sur « ?fiche=<jeton> ».
+   « ?prendre=<jeton> » ramène la même fiche dans la bibliothèque de qui se
+   connecte : par le chemin d'un fichier importé, garde-fous compris. */
+var vuePub = null;      /* {jeton, at, ok} quand la page montre un lien public */
+var aPrendre = null;
+var liensCache = null;  /* les liens du compte, relus à chaque ouverture du panneau */
+var partageId = null;
+
+function lienDemande(){
+  try { return new URLSearchParams(window.location.search).get("fiche") || ""; }
+  catch (e) { return ""; }
+}
+function lienAccueil(){
+  var l = window.location || {};
+  return (l.origin || "") + (l.pathname || "/");
+}
+function lienUrl(jeton, cle){
+  return lienAccueil() + "?" + (cle || "fiche") + "=" + encodeURIComponent(jeton);
+}
+function dateLien(iso){
+  try {
+    return new Date(iso).toLocaleDateString(LANG === "en" ? "en-GB" : "fr-FR",
+      {day:"numeric", month:"long", year:"numeric"});
+  } catch (e) { return String(iso || ""); }
+}
+
+function bootPublic(jeton){
+  vuePub = {jeton:jeton, at:null, ok:null};
+  try { document.body.classList.add("vue-publique"); } catch (e) { /* sans objet */ }
+  applyLang();
+  setStore("memory", "lecture seule");
+  render();
+  return fetchJson("api/public?t=" + encodeURIComponent(jeton)).then(montrePublic, function(){
+    vuePub.ok = false;
+    render();
+  });
+}
+
+/** La fiche d'un lien, seule dans une bibliothèque qui ne s'enregistre pas. */
+function montrePublic(env){
+  var p = env && env.preset;
+  if (!p || typeof p !== "object" || !p.kind || !KINDS[p.kind]){ vuePub.ok = false; render(); return; }
+  S = normalize({custom:[clone(p)], gear:(env.gear && typeof env.gear === "object") ? env.gear : {},
+                 hidden: SEED.map(function(x){ return x.id; })});
+  vuePub.ok = true;
+  vuePub.at = env.at || null;
+  render();
+}
+
+function renderPublic(){
+  var host = document.getElementById("list");
+  var tabs = document.getElementById("tabs");
+  if (tabs) tabs.innerHTML = "";
+  if (vuePub.ok === null){ setHtml(host, '<div class="empty">Chargement…</div>'); return; }
+  if (!vuePub.ok){
+    host.innerHTML = tHtml('<div class="empty"><p>Ce lien ne mène à aucune fiche : son auteur l\'a retiré, ou l\'adresse est incomplète.</p>' +
+      '<p><a class="btn small" href="' + esc(lienAccueil()) + '">Ouvrir Presetbook</a></p></div>');
+    return;
+  }
+  var L = library();
+  setHtml(document.getElementById("printhead"),
+    '<h2>Presetbook</h2><p>' + esc(printDate()) + '</p>');
+  host.innerHTML = tHtml('<div class="pub-band">' +
+      '<p><b>Fiche partagée</b> <span class="mini">' + (vuePub.at ? esc(tf("copie du {0}", dateLien(vuePub.at))) : "") + '</span></p>' +
+      '<p class="hint">Lecture seule. « Exporter » l\'enregistre en fichier ; avec un compte sur ce serveur, ' +
+      '« Ajouter à ma bibliothèque » en fait ta copie, que tu pourras modifier.</p></div>' +
+    L.map(card).join(""));
+}
+
+/** Le pied d'une carte vue par un lien : ce qu'on peut faire sans en être l'auteur. */
+function piedPublic(p){
+  return '<div class="card-f">' +
+    '<a class="btn small primary" href="' + esc(lienUrl(vuePub.jeton, "prendre")) + '"' +
+    ' title="Ta copie de la fiche, à modifier à ta guise">Ajouter à ma bibliothèque</a>' +
+    '<button class="btn small ghost" data-act="exp"' +
+    ' title="Écrit la fiche dans un fichier, façades comprises">Exporter</button>' +
+    '<button class="btn small ghost" data-act="print"' +
+    ' title="Imprime cette fiche seule, sur une page">Imprimer</button>' +
+    (p.kind === "reaper" && window.RFX && (p.chain || []).length
+      ? '<button class="btn small ghost" data-act="rfx"' +
+        ' title="Écrit un fichier de chaîne pour Reaper">.RfxChain</button>' : "") +
+    '</div>';
+}
+
+/** Récupère « ?prendre=… » et le retire de l'URL : il ne sert qu'une fois. */
+function readAPrendre(){
+  try {
+    var qp = new URLSearchParams(window.location.search);
+    var j = qp.get("prendre");
+    if (!j) return;
+    aPrendre = j;
+    qp.delete("prendre");
+    var reste = qp.toString();
+    window.history.replaceState(null, "",
+      window.location.pathname + (reste ? "?" + reste : "") + window.location.hash);
+  } catch (e) { /* pas d'URL exploitable */ }
+}
+
+/** Une fois la bibliothèque chargée : la fiche du lien y entre, comme un fichier importé. */
+function prendreLien(){
+  if (!aPrendre) return null;
+  var j = aPrendre;
+  aPrendre = null;
+  return fetchJson("api/public?t=" + encodeURIComponent(j)).then(function(env){
+    addPreset({v:1, presetbook:"preset", preset:env.preset, gear:env.gear || {}});
+  }, function(){
+    toast("Ce lien ne mène à aucune fiche : son auteur l'a retiré, ou l'adresse est incomplète.");
+  });
+}
+
+/** Partager une fiche : par un lien public, ou sur l'étagère du serveur. */
+function openPartage(id){
+  var p = findPreset(id);
+  if (!p) return;
+  partageId = id;
+  var veil = document.getElementById("veil");
+  veil.innerHTML = tHtml('<div class="sheet" role="dialog" aria-modal="true" aria-label="Partager">' +
+    '<div class="sheet-h"><h2>Partager</h2><button class="btn small ghost" data-close>Fermer</button></div>' +
+    '<div class="sheet-b">' +
+      '<p class="gearname">' + esc(p.name) + '</p>' +
+      '<fieldset><legend>Lien public</legend><div id="lien-pub"><p class="hint">Chargement…</p></div></fieldset>' +
+      '<fieldset><legend>Étagère du serveur</legend>' +
+        '<p class="hint">La propose aux autres comptes de ce serveur : ils la voient dans « Fiches partagées » ' +
+        'et peuvent la reprendre chez eux.</p>' +
+        '<div class="acts"><button class="btn" data-shelf="' + esc(id) + '">Publier sur l\'étagère</button></div>' +
+      '</fieldset>' +
+      '<div id="liens-tous"></div>' +
+    '</div></div>');
+  veil.classList.add("open");
+  return chargeLiens();
+}
+
+function chargeLiens(){
+  return fetchJson("api/links").then(function(j){
+    liensCache = (j && j.items) || [];
+    renderLiens();
+  }, function(){
+    liensCache = null;
+    setHtml(document.getElementById("lien-pub"), '<p class="hint">Liens publics indisponibles.</p>');
+  });
+}
+
+function lienDe(id){
+  return (liensCache || []).filter(function(x){ return x.presetId === id; })[0] || null;
+}
+
+function renderLiens(){
+  var host = document.getElementById("lien-pub");
+  if (!host) return;
+  var l = lienDe(partageId);
+  if (!l){
+    host.innerHTML = tHtml('<p class="hint">Toute personne qui a ce lien voit la fiche, sans compte, et peut ' +
+      'l\'enregistrer. C\'est une copie : tes retouches n\'y paraissent qu\'une fois le lien mis à jour.</p>' +
+      '<div class="acts"><button class="btn primary" data-lien="creer">Créer le lien</button></div>');
+  } else {
+    host.innerHTML = tHtml('<input type="text" class="lien-url" id="lien-url" readonly aria-label="Lien public">' +
+      '<p class="hint">' + esc(tf("Copie du {0}. Tes retouches n'y paraissent qu'une fois le lien mis à jour.", dateLien(l.at))) + '</p>' +
+      '<div class="acts"><button class="btn primary" data-lien="copier">Copier le lien</button>' +
+      '<button class="btn" data-lien="maj">Mettre à jour</button>' +
+      '<button class="btn ghost danger" data-lien="retirer">Retirer le lien</button></div>');
+    var champ = document.getElementById("lien-url");
+    if (champ) champ.value = lienUrl(l.token);
+  }
+  var tous = document.getElementById("liens-tous");
+  var autres = (liensCache || []).filter(function(x){ return x.presetId !== partageId; });
+  if (tous) tous.innerHTML = autres.length ? tHtml('<fieldset><legend>Tes autres liens publics</legend><div class="ulist">' +
+    autres.map(function(x){
+      return '<div class="urow">' +
+        '<span class="kind ' + esc(x.kind) + '">' + esc(KINDS[x.kind] ? KINDS[x.kind].label : x.kind) + '</span>' +
+        '<span class="uname">' + esc(x.name) + '</span>' +
+        '<span class="mini" style="opacity:.6">' + esc(dateLien(x.at)) + '</span>' +
+        '<span class="spacer"></span>' +
+        '<button class="btn small ghost" data-lienx="copier" data-token="' + esc(x.token) + '">Copier le lien</button>' +
+        '<button class="btn small ghost danger" data-lienx="retirer" data-token="' + esc(x.token) + '">Retirer le lien</button>' +
+        '</div>';
+    }).join("") + '</div></fieldset>') : "";
+}
+
+/** Un retrait se confirme d'un second clic : l'adresse perdue ne revient pas. */
+function arme(btn){
+  var avant = btn.textContent;
+  btn.setAttribute("data-armed", "1");
+  btn.textContent = t("Confirmer ?");
+  window.setTimeout(function(){
+    if (btn.isConnected === false) return;
+    btn.removeAttribute("data-armed");
+    btn.textContent = avant;
+  }, 4000);
+}
+
+function copieTexte(v){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(v).then(function(){ toast("Lien copié."); },
+      function(){ toast("Sélectionne le lien et fais Ctrl+C."); });
+  } else toast("Sélectionne le lien et fais Ctrl+C.");
+}
+
+function actionLien(quoi, btn){
+  if (quoi === "copier"){
+    var champ = document.getElementById("lien-url");
+    if (champ){ try { champ.select(); } catch (e) { /* sans objet */ } copieTexte(champ.value); }
+    return null;
+  }
+  if (quoi === "retirer"){
+    var l = lienDe(partageId);
+    if (!l) return null;
+    if (btn.getAttribute("data-armed") !== "1"){ arme(btn); return null; }
+    return retireLien(l.token);
+  }
+  var p = findPreset(partageId);
+  if (!p) return null;
+  var env = JSON.parse(presetFile(p));
+  btn.disabled = true;
+  return post("api/links", {preset:env.preset, gear:env.gear}).then(function(j){
+    liensCache = (liensCache || []).filter(function(x){ return x.token !== j.token; }).concat([j]);
+    renderLiens();
+    toast(j.replaced ? "Lien mis à jour : il montre la fiche telle qu'elle est maintenant."
+                     : "Lien créé. Copie-le pour le transmettre.");
+  }, function(err){
+    btn.disabled = false;
+    toast(err.message);
+  });
+}
+
+function retireLien(jeton){
+  return post("api/links/delete", {token:jeton}).then(function(){
+    liensCache = (liensCache || []).filter(function(x){ return x.token !== jeton; });
+    renderLiens();
+    toast("Lien retiré : il ne montre plus rien.");
+  }, function(err){ toast(err.message); });
+}
+
 /* ============================ sauvegarde / restauration ============================ */
 function openIO(){
   var veil = document.getElementById("veil");
@@ -7534,7 +7817,7 @@ document.getElementById("list").addEventListener("click", function(e){
   else if (act === "print") imprimerFiche(id);
   else if (act === "rfx"){ var q = findPreset(id); if (q) exportRfx(q); }
   else if (act === "exp") exportPreset(id);
-  else if (act === "share") sharePreset(id);
+  else if (act === "share") openPartage(id);
   else if (act === "cmp") openCompare(id, null);
   else if (act === "del"){
     if (btn.getAttribute("data-armed") === "1") removePreset(id);
@@ -7597,6 +7880,19 @@ document.getElementById("veil").addEventListener("click", function(e){
     if (jeu2){ jeu2.songs.splice(Number(sOut.getAttribute("data-setout")), 1); save(); render(); openSetEditor(setCourantEdite); }
     return;
   }
+
+  var lien = t.closest && t.closest("[data-lien]");
+  if (lien){ actionLien(lien.getAttribute("data-lien"), lien); return; }
+  var lienx = t.closest && t.closest("[data-lienx]");
+  if (lienx){
+    var jx = lienx.getAttribute("data-token");
+    if (lienx.getAttribute("data-lienx") === "copier") copieTexte(lienUrl(jx));
+    else if (lienx.getAttribute("data-armed") === "1") retireLien(jx);
+    else arme(lienx);
+    return;
+  }
+  var etagere = t.closest && t.closest("[data-shelf]");
+  if (etagere){ sharePreset(etagere.getAttribute("data-shelf")); return; }
 
   var udel = t.closest && t.closest("[data-udel]");
   if (udel){ adminDelete(udel); return; }
@@ -8116,7 +8412,10 @@ window.__pb = {
   migreFiche: migreFiche, pluginDef: pluginDef,
   zoomBody: zoomBody, zoomEditor: zoomEditor, zCheckHtml: zCheckHtml, ajouteFiche: ajouteFiche,
   importerBanque: importerBanque, banqueDe: banqueDe, enveloppeBanque: enveloppeBanque, exportBank: exportBank,
-  creerVariante: creerVariante, blank: blank, detacheBasse: detacheBasse, zoomBankSection: zoomBankSection,
+  creerVariante: creerVariante, blank: blank, detacheBasse: detacheBasse,
+  bootPublic: bootPublic, montrePublic: montrePublic, openPartage: openPartage, actionLien: actionLien,
+  prendreLien: prendreLien, readAPrendre: readAPrendre, lienUrl: lienUrl, save: save,
+  vuePub: function(){ return vuePub; }, liens: function(){ return liensCache; }, zoomBankSection: zoomBankSection,
   apercuFiche: apercuFiche, compareRows: compareRows, zMsg: zMsg,
   morceauxDe: morceauxDe, clesMorceaux: clesMorceaux, couverture: couverture, zoomSongsEditor: zoomSongsEditor,
   estB2: estB2, morceauDeCle: morceauDeCle, morceauxEnregistres: morceauxEnregistres, KINDS: KINDS,

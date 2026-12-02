@@ -87,6 +87,8 @@ function run(file, options = {}) {
   sandbox.globalThis = sandbox;
   if (options.RFX) sandbox.RFX = options.RFX;
   if (options.ZB2F) sandbox.ZB2F = options.ZB2F;
+  if (options.fetch) sandbox.fetch = options.fetch;
+  if (options.location) Object.assign(sandbox.location, options.location);
 
   vm.createContext(sandbox);
   vm.runInContext(m[1], sandbox, { filename: path.basename(file) + " (script)" });

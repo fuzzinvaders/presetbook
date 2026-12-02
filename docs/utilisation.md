@@ -101,10 +101,35 @@ Chaque genre se compare à sa manière : un instrument ou un ampli commande par 
 emplacement par emplacement** — l'ordre du signal fait le pédalier autant que les réglages — et une
 chaîne maillon par maillon. Deux genres différents n'ont rien à confronter, et l'écran le dit.
 
+## Partager une fiche par un lien public
+
+En déploiement autonome, le bouton **Partager** d'une carte ouvre un panneau à deux volets : le lien
+public, et l'étagère du serveur (section suivante).
+
+**Créer le lien** donne une adresse en `?fiche=…` à transmettre comme on veut : message, forum,
+courriel. Qui l'ouvre voit la fiche **sans compte**, en lecture seule, dessinée comme chez vous — façades
+personnelles comprises. Il peut l'**exporter** en fichier, l'imprimer, en tirer le `.RfxChain` d'une
+chaîne Reaper, et, s'il a un compte sur ce serveur, l'**ajouter à sa bibliothèque** : il se connecte,
+et la fiche entre chez lui comme un fichier importé, à modifier à sa guise.
+
+- **Le lien montre une copie figée**, comme l'étagère : retoucher votre fiche ne change pas ce qu'il
+  montre. **Mettre à jour** y envoie la fiche telle qu'elle est maintenant, à la même adresse.
+- **Retirer le lien** le rend muet pour de bon (un second clic confirme). En recréer un donne une
+  autre adresse : l'ancienne ne revient pas.
+- **L'adresse ne se devine pas** (128 bits tirés au hasard) mais se transmet : qui l'a peut la
+  repasser. N'y mettez rien que vous ne montreriez pas.
+- La page ne dit rien de l'auteur et demande aux moteurs de recherche de ne pas l'indexer.
+- Le panneau liste aussi **vos autres liens publics**, pour en retirer un sans chercher sa fiche — y
+  compris celui d'une fiche supprimée depuis.
+
+Une fiche a un seul lien par compte ; un compte en a 100 au plus. Un compte supprimé emporte ses
+liens, et le compte de démonstration n'en crée pas. Si l'instance est protégée par `BASIC_AUTH`, le
+lien l'est aussi : il faut passer la barrière pour le voir.
+
 ## Partager une fiche avec les autres comptes
 
-En déploiement autonome, le bouton **Partager** de chaque carte propose votre fiche aux autres comptes
-du serveur, et le bouton **Partagés** de l'en-tête ouvre l'étagère commune : ce que les autres ont
+Dans le même panneau, **Publier sur l'étagère** propose votre fiche aux autres comptes du serveur, et
+le bouton **Partagés** de l'en-tête ouvre l'étagère commune : ce que les autres ont
 publié, avec **Reprendre chez moi** en face de chacune.
 
 Trois choses à comprendre, et elles tiennent en une phrase chacune :

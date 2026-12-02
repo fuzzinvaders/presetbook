@@ -100,10 +100,35 @@ Each kind compares in its own way: an instrument or an amp control by control, *
 slot** — signal order makes a pedalboard as much as the settings do — and a chain link by link. Two
 different kinds have nothing to confront, and the screen says so.
 
+## Sharing a preset through a public link
+
+In a self-hosted deployment, the **Share** button on a card opens a panel with two parts: the public
+link, and the server shelf (next section).
+
+**Create the link** gives a `?fiche=…` address to pass on however you like: message, forum, email.
+Whoever opens it sees the preset **without an account**, read only, drawn as it is for you — your own
+front panels included. They can **export** it as a file, print it, get the `.RfxChain` of a Reaper
+chain, and, with an account on this server, **add it to their library**: they sign in, and the preset
+comes in as an imported file would, theirs to edit.
+
+- **The link shows a frozen copy**, like the shelf: editing your preset does not change what it shows.
+  **Update** sends the preset as it is now, at the same address.
+- **Remove the link** silences it for good (a second click confirms). Creating a new one gives a
+  different address: the old one does not come back.
+- **The address cannot be guessed** (128 random bits) but it can be passed on: whoever has it can
+  share it again. Put nothing in it you would not show.
+- The page says nothing about its author and asks search engines not to index it.
+- The panel also lists **your other public links**, to remove one without looking for its preset —
+  including that of a preset deleted since.
+
+A preset has one link per account; an account has 100 at most. A deleted account takes its links with
+it, and the demo account creates none. If the instance sits behind `BASIC_AUTH`, so does the link:
+the gate has to be passed to see it.
+
 ## Sharing a preset with the other accounts
 
-In a self-hosted deployment, the **Share** button on each card offers your preset to the other
-accounts on the server, and the **Shared** button in the header opens the common shelf: what others
+In the same panel, **Publish on the shelf** offers your preset to the other accounts on the server,
+and the **Shared** button in the header opens the common shelf: what others
 have published, each with **Copy to my library** beside it.
 
 Three things to understand, one sentence each:

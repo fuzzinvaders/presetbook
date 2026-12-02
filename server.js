@@ -13,6 +13,8 @@
  * Presets       : GET/PUT /api/presets — propres à l'utilisateur connecté
  * Versions      : GET /api/presets/versions, POST /api/presets/restore
  * Partage       : GET/POST /api/shared, POST /api/shared/delete — l'étagère commune
+ * Liens publics : GET/POST /api/links, POST /api/links/delete — ceux du compte connecté ;
+ *                 GET /api/public?t=… — une fiche, sans compte, pour qui a le lien
  * Santé         : GET /healthz — jamais protégé
  *
  * Demandes      : POST /api/requests — public, GET et /delete réservés à l'admin
@@ -41,6 +43,7 @@ const SESSIONS_FILE = path.join(DATA_DIR, "sessions.json");
 const INVITES_FILE = path.join(DATA_DIR, "invites.json");
 const REQUESTS_FILE = path.join(DATA_DIR, "requests.json");
 const SHARED_FILE = path.join(DATA_DIR, "shared.json");
+const LINKS_FILE = path.join(DATA_DIR, "links.json");
 const PRESETS_DIR = path.join(DATA_DIR, "presets");
 const LEGACY_PRESETS = path.join(DATA_DIR, "presets.json");
 
@@ -109,6 +112,9 @@ const EMAIL_MAX = 120;
 const NOTE_MAX = 300;
 const SHARED_MAX = 500;         /* l'étagère entière */
 const SHARED_MAX_BY_USER = 50;  /* et par personne, pour qu'aucune ne la remplisse */
+const LINKS_MAX = 1000;         /* liens publics, toute l'instance */
+const LINKS_MAX_BY_USER = 100;  /* et par compte */
+const LINK_MAX_BYTES = 512 * 1024; /* une fiche, façades comprises : une chaîne Reaper tient large */
 const TRASH_MAX = 50;           /* fiches supprimées gardées de côté */
 const SNAP_KEEP = 7;            /* jours d'instantanés conservés */
 /* La démo ne se remet à zéro à l'entrée que si personne n'y a touché depuis ce
@@ -722,6 +728,111 @@ async function handleUnshare(req, res) {
   return sendJson(res, 200, { ok: true });
 }
 
+/* --------------------------------------------------------- liens publics */
+
+/**
+ * Un lien public montre une fiche à qui l'a, sans compte.
+ *
+ * Comme sur l'étagère, c'est une **copie figée** : retoucher sa fiche ne
+ * change pas ce que le lien montre tant qu'on ne le met pas à jour. Une fiche
+ * n'a qu'un lien par compte ; le mettre à jour garde la même adresse, le
+ * retirer la rend muette pour de bon.
+ *
+ * Le jeton fait 128 bits tirés au hasard : l'adresse ne se devine pas, elle
+ * se transmet. La réponse publique ne dit rien de l'auteur — ni nom ni
+ * identifiant — et demande à ne pas être indexée.
+ */
+async function readLinks() {
+  const db = await readJsonFile(LINKS_FILE, { v: 1, items: [] });
+  return Array.isArray(db.items) ? db : { v: 1, items: [] };
+}
+
+function linkSummary(it) {
+  return { token: it.token, presetId: it.presetId, at: it.at,
+           name: it.preset && it.preset.name, kind: it.preset && it.preset.kind };
+}
+
+async function handleLinks(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: "Connexion requise." });
+
+  if (req.method === "GET") {
+    const db = await readLinks();
+    return sendJson(res, 200, { items: db.items.filter((i) => i.by === user.id).map(linkSummary) });
+  }
+
+  /* Ses identifiants sont publics : la démonstration servirait à héberger
+     n'importe quoi derrière une adresse de ce serveur. */
+  if (isDemo(user)) {
+    return sendJson(res, 403, { error: "Le compte de démonstration ne crée pas de lien public." });
+  }
+
+  let body;
+  try { body = await readJsonBody(req); }
+  catch { return sendJson(res, 400, { error: "Requête invalide." }); }
+
+  const preset = body.preset;
+  if (!preset || typeof preset !== "object" || Array.isArray(preset) ||
+      !preset.id || !preset.kind || !preset.name) {
+    return sendJson(res, 422, { error: "Cette fiche est incomplète." });
+  }
+  const gear = body.gear && typeof body.gear === "object" && !Array.isArray(body.gear) ? body.gear : {};
+  if (Buffer.byteLength(JSON.stringify({ preset, gear })) > LINK_MAX_BYTES) {
+    return sendJson(res, 413, { error: "Cette fiche est trop volumineuse pour un lien public." });
+  }
+
+  const db = await readLinks();
+  const presetId = String(preset.id);
+  const dejaLa = db.items.find((i) => i.by === user.id && i.presetId === presetId);
+  if (!dejaLa && db.items.filter((i) => i.by === user.id).length >= LINKS_MAX_BY_USER) {
+    return sendJson(res, 429, { error: "Tu as déjà beaucoup de liens publics : retires-en un." });
+  }
+  if (!dejaLa && db.items.length >= LINKS_MAX) {
+    return sendJson(res, 429, { error: "Ce serveur a atteint son nombre de liens publics." });
+  }
+
+  const item = {
+    token: dejaLa ? dejaLa.token : crypto.randomBytes(16).toString("base64url"),
+    by: user.id, presetId, at: new Date().toISOString(), preset, gear,
+  };
+  if (dejaLa) db.items[db.items.indexOf(dejaLa)] = item;
+  else db.items.push(item);
+  await writeJsonFile(LINKS_FILE, db);
+  console.log(`[presetbook] lien public ${dejaLa ? "mis à jour" : "créé"} par ${user.name} : ${preset.name}`);
+  return sendJson(res, dejaLa ? 200 : 201, { ...linkSummary(item), replaced: !!dejaLa });
+}
+
+/** Retirer un lien : le sien, ou n'importe lequel si l'on administre. */
+async function handleUnlink(req, res) {
+  const user = await currentUser(req);
+  if (!user) return sendJson(res, 401, { error: "Connexion requise." });
+  let body;
+  try { body = await readJsonBody(req); }
+  catch { return sendJson(res, 400, { error: "Requête invalide." }); }
+
+  const db = await readLinks();
+  const it = db.items.find((i) => i.token === String(body.token || ""));
+  if (!it) return sendJson(res, 404, { error: "Ce lien n'existe plus." });
+  if (it.by !== user.id && !isAdmin(user)) {
+    return sendJson(res, 403, { error: "Seul l'auteur ou l'administrateur peut retirer ce lien." });
+  }
+  db.items = db.items.filter((i) => i !== it);
+  await writeJsonFile(LINKS_FILE, db);
+  console.log(`[presetbook] lien public retiré par ${user.name} : ${it.preset && it.preset.name}`);
+  return sendJson(res, 200, { ok: true });
+}
+
+/** La lecture publique : la fiche et ses façades, rien sur qui l'a publiée. */
+async function handlePublic(req, res, url) {
+  const token = String(url.searchParams.get("t") || "");
+  const entetes = { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" };
+  const db = /^[A-Za-z0-9_-]{16,64}$/.test(token) ? await readLinks() : { items: [] };
+  const it = db.items.find((i) => i.token === token);
+  if (!it) return sendJson(res, 404, { error: "Ce lien ne mène à aucune fiche." }, entetes);
+  return await sendJsonGz(req, res, 200, { v: 1, presetbook: "preset", at: it.at,
+                                           preset: it.preset, gear: it.gear || {} }, entetes);
+}
+
 /* ------------------------------------------------------------ invitations */
 
 /**
@@ -1163,6 +1274,7 @@ async function serveStatic(req, res, pathname) {
     "X-Content-Type-Options": "nosniff",
     Vary: "Accept-Encoding",
   };
+  if (/[?&]fiche=/.test(req.url || "")) headers["X-Robots-Tag"] = "noindex, nofollow";
 
   /* La page fait près de 200 Ko et part à chaque ouverture : compressée, elle
      en fait moins de 60. Sur un téléphone en 4G, c'est la différence qui se
@@ -1410,6 +1522,14 @@ async function handleDeleteAccount(req, res) {
     etagere.items = etagere.items.filter((i) => i.by !== cible.name);
     if (etagere.items.length !== avant) await writeJsonFile(SHARED_FILE, etagere);
   } catch { /* étagère absente : rien à retirer */ }
+  /* Ses liens publics aussi : une adresse qui montrerait encore ses fiches
+     après son départ ne serait plus à personne. */
+  try {
+    const liens = await readLinks();
+    const avant = liens.items.length;
+    liens.items = liens.items.filter((i) => i.by !== cible.id);
+    if (liens.items.length !== avant) await writeJsonFile(LINKS_FILE, liens);
+  } catch { /* aucun lien : rien à retirer */ }
   /* Mises de côté plutôt qu'effacées : une suppression de compte est
      irréversible côté application, elle ne doit pas l'être côté disque. Le
      fichier reste lisible par qui administre la machine. */
@@ -1508,6 +1628,15 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === "/api/shared/delete" && req.method === "POST") {
       return await handleUnshare(req, res);
+    }
+    if (pathname === "/api/links" && (req.method === "GET" || req.method === "POST")) {
+      return await handleLinks(req, res);
+    }
+    if (pathname === "/api/links/delete" && req.method === "POST") {
+      return await handleUnlink(req, res);
+    }
+    if (pathname === "/api/public" && (req.method === "GET" || req.method === "HEAD")) {
+      return await handlePublic(req, res, url);
     }
     if (pathname === "/api/presets/versions" && req.method === "GET") {
       return await handleVersions(req, res);

@@ -10,7 +10,7 @@ données : elles vivent dans un volume que l'image ne connaît pas.
 Pour rester sur une version précise plutôt que de suivre la pointe :
 
 ```yaml
-image: ghcr.io/fuzzinvaders/presetbook:v1.21.0   # au lieu de :latest
+image: ghcr.io/fuzzinvaders/presetbook:v1.22.0   # au lieu de :latest
 ```
 
 Et pour savoir laquelle tourne chez toi, sans fouiller le conteneur :
@@ -19,6 +19,28 @@ Et pour savoir laquelle tourne chez toi, sans fouiller le conteneur :
 curl -s https://ton-domaine/healthz
 docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' presetbook
 ```
+
+---
+
+## 1.22.0 — 2 décembre 2026
+
+### Added
+
+- **Partager une fiche par un lien public.** Le bouton *Partager* d'une carte ouvre un panneau : *Créer le
+  lien* donne une adresse que n'importe qui ouvre **sans compte**, en lecture seule, la fiche dessinée
+  comme chez vous, façades personnelles comprises. De là, on l'exporte, on l'imprime, on tire le
+  `.RfxChain` d'une chaîne Reaper, ou — avec un compte sur le serveur — *Ajouter à ma bibliothèque* :
+  après connexion, la fiche entre comme un fichier importé.
+- Le lien montre une **copie figée** : *Mettre à jour* y envoie la fiche telle qu'elle est, à la même
+  adresse ; *Retirer le lien* le rend muet pour de bon. Le panneau liste aussi vos autres liens publics.
+- L'adresse porte 128 bits tirés au hasard ; la réponse publique ne dit rien de l'auteur et demande à ne
+  pas être indexée. Un lien par fiche et par compte, 100 par compte, 1 000 par instance, 512 Ko par fiche.
+  Le compte de démonstration n'en crée pas, et un compte supprimé emporte ses liens.
+
+### Changed
+
+- *Partager* ne publie plus sur l'étagère d'un seul clic : le panneau propose *Publier sur l'étagère* à
+  côté du lien public.
 
 ---
 

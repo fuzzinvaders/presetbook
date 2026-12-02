@@ -9,7 +9,7 @@ update has ever required touching your data: it lives in a volume the image know
 To stay on a given version rather than following the tip:
 
 ```yaml
-image: ghcr.io/fuzzinvaders/presetbook:v1.21.0   # instead of :latest
+image: ghcr.io/fuzzinvaders/presetbook:v1.22.0   # instead of :latest
 ```
 
 And to find out which one is running on your machine, without digging through the container:
@@ -18,6 +18,28 @@ And to find out which one is running on your machine, without digging through th
 curl -s https://your-domain/healthz
 docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' presetbook
 ```
+
+---
+
+## 1.22.0 — 2 December 2026
+
+### Added
+
+- **Share a preset through a public link.** The *Share* button on a card opens a panel: *Create the link*
+  gives an address anyone can open **without an account**, read only, the preset drawn as it is for you,
+  your own front panels included. From there one can export it, print it, get the `.RfxChain` of a
+  Reaper chain, or — with an account on the server — *Add to my library*: after signing in, the preset
+  comes in as an imported file would.
+- The link shows a **frozen copy**: *Update* sends the preset as it is now, at the same address; *Remove
+  the link* silences it for good. The panel also lists your other public links.
+- The address carries 128 random bits; the public answer says nothing of the author and asks not to be
+  indexed. One link per preset and per account, 100 per account, 1,000 per instance, 512 KB per preset.
+  The demo account creates none, and a deleted account takes its links with it.
+
+### Changed
+
+- *Share* no longer publishes on the shelf in one click: the panel offers *Publish on the shelf* next to
+  the public link.
 
 ---
 
