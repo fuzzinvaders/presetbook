@@ -123,6 +123,12 @@ check("le même identifiant : les liens tiennent", exFiche.preset.id === fiche11
 check("REPTILIA est de la famille Indie Drive, et sert Reptilia",
   exFiche.preset.family === "Indie Drive" && exFiche.preset.song === null &&
   JSON.stringify(exFiche.preset.songs) === JSON.stringify([{ title: "Reptilia", artist: "The Strokes" }]));
+/* la basse de la famille, dans sa propre fiche Instrument, liée par le morceau */
+const exBasse = lireJson("indie-drive-basse.presetbook.json");
+check("l'exemple de basse est une fiche Instrument pour la BB734A",
+  exBasse.presetbook === "preset" && exBasse.preset.kind === "bass" && exBasse.preset.gear === "bb734a");
+check("elle sert le même morceau que INDIE DRIVE",
+  exBasse.preset.song.title === exFiche.preset.songs[0].title && exBasse.preset.song.artist === exFiche.preset.songs[0].artist);
 const rBk = Z.validateBank(exBanque);
 check("la banque d'exemple est conforme", rBk.errors.length === 0 && rBk.warnings.length === 0 &&
   rBk.presets.every((x) => !x.errors.length && !x.warnings.length), JSON.stringify(rBk.presets.map((x) => x.warnings)));

@@ -1,0 +1,31 @@
+{
+ "v": 1,
+ "presetbook": "preset",
+ "preset": {
+  "id": "u-indie-drive-basse",
+  "kind": "bass",
+  "gear": "bb734a",
+  "name": "Indie Drive",
+  "tags": [
+   "indie-rock",
+   "garage-rock",
+   "rock-alternatif"
+  ],
+  "mode": "actif",
+  "balance": 50,
+  "eq": {
+   "b": 0.5,
+   "m": 1,
+   "t": 1
+  },
+  "strings": "Rondes nickel · 45-105",
+  "tech": "Médiator Dunlop Ultex 0,60 mm, croches régulières, attaque franche près du micro chevalet",
+  "song": {
+   "title": "Reptilia",
+   "artist": "The Strokes"
+  },
+  "notes": "La basse de la famille Indie Drive, à jouer avec le patch INDIE DRIVE du B2 FOUR (251). Balance au milieu pour garder le grave du P et le mordant du J ; médiums un cran au-dessus pour passer sous les deux guitares.",
+  "maj": "2026-12-04T09:00:00.000Z"
+ },
+ "gear": {}
+}

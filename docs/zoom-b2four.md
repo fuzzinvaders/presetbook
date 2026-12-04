@@ -96,6 +96,10 @@ Les deux se retrouvent par leurs morceaux — filtre sur l'un, ou onglet *Morcea
 B2 FOUR portait un bloc `bass` ; à l'ouverture comme à l'import, il devient une fiche Instrument au même nom, pour
 le même morceau, et sort de la fiche multi-effet.
 
+Exemple : [`indie-drive-basse.presetbook.json`](exemples/indie-drive-basse.presetbook.json), la BB734A de la
+famille Indie Drive, à côté de [`indie-drive.presetbook.json`](exemples/indie-drive.presetbook.json) ; les deux servent
+Reptilia — The Strokes.
+
 Valeurs : un nombre dans la plage du document ; une chaîne pour une liste (`"FAST"`, `"1.0 kHz"`, `"4:1"`) ; une
 fréquence en Hz (`500` pour 500 Hz) ; `"OFF"` là où le document l'imprime ; une valeur de note (texte) pour le temps
 d'un delay en mode `METRONOME`.
