@@ -673,5 +673,46 @@ check("dans une petite vue, les cartes restent ouvertes",
   pc.library().filter(pc.matches).length <= pc.SEUIL_REPLI && !/<article [^>]*data-folded="1"/.test(petite));
 check("le papier rouvre les cartes", /\.card\[data-folded="1"\] \.card-b\{display:flex\}/.test(fs.readFileSync(page, "utf8")));
 
+/* --- choisir les fiches à imprimer, au-delà du filtre --------------------- */
+const wsel = run(page, { search: "" }), psel = wsel.__pb;
+psel.render();
+check("hors choix, pas de case sur les cartes", !/data-coche=/.test(wsel.__nodes.get("list").innerHTML));
+check("la barre propose de choisir", /data-choix="on"/.test(wsel.__nodes.get("listbar").innerHTML));
+psel.choix().actif = true; psel.render();
+const avecCases = wsel.__nodes.get("list").innerHTML;
+check("en mode choix, une case par carte",
+  (avecCases.match(/data-coche="/g) || []).length === psel.library().filter(psel.matches).length);
+check("rien de coché, l'impression de la sélection est grisée",
+  /data-imprsel disabled/.test(wsel.__nodes.get("listbar").innerHTML) && psel.nbCochees() === 0);
+const toutes = psel.library();
+const unAmpli = toutes.find((p) => p.kind === "amp"), uneChaine = toutes.find((p) => p.kind === "reaper");
+psel.coche(unAmpli.id, true);
+psel.ui().kind = "bass"; psel.render();
+psel.coche(uneChaine.id, true);
+check("le choix tient d'un onglet à l'autre", psel.nbCochees() === 2 &&
+  /2 fiches cochées/.test(wsel.__nodes.get("listbar").innerHTML));
+psel.ui().kind = "all"; psel.render();
+check("une carte cochée se voit",
+  wsel.__nodes.get("list").innerHTML.indexOf('class="card k-amp est-coche" data-id="' + unAmpli.id + '"') >= 0);
+let papier = null;
+wsel.print = () => { papier = { liste: wsel.__nodes.get("list").innerHTML, tete: wsel.__nodes.get("printhead").innerHTML }; };
+psel.ui().kind = "bass"; psel.render();
+check("on imprime la sélection, même hors du filtre", psel.imprimerSelection() === true && !!papier);
+const imprimees = papier ? (papier.liste.match(/<article /g) || []).length : 0;
+check("elle seule : les deux fiches cochées, rien d'autre", imprimees === 2 &&
+  papier.liste.indexOf('data-id="' + unAmpli.id + '"') >= 0 && papier.liste.indexOf('data-id="' + uneChaine.id + '"') >= 0,
+  String(imprimees));
+check("l'en-tête dit Sélection et le compte", !!papier && /Sélection · 2 fiches/.test(papier.tete), papier && papier.tete);
+check("après, la liste revient à l'onglet de départ", psel.ui().kind === "bass");
+const feuille = fs.readFileSync(page, "utf8");
+check("sur papier, ni case ni barre", feuille.indexOf(".coche, .listbar{ display:none !important; }") >= 0);
+psel.ui().kind = "all"; psel.render();
+psel.cocherAffichees();
+check("« Cocher les fiches affichées » coche tout ce que montre le filtre",
+  psel.nbCochees() === psel.library().filter(psel.matches).length);
+check("une grande fiche se coupe entre deux blocs, jamais juste après son titre",
+  feuille.indexOf("article.k-reaper, article.k-multi, article.k-board{ break-inside:auto") >= 0 &&
+  feuille.indexOf(".card-h, .gearname, .zpath, .chain-h, .grp-h{ break-after:avoid") >= 0);
+
 console.log("\n" + (failed ? failed + " échec(s)" : "tout est vert"));
 process.exit(failed ? 1 : 0);

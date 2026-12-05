@@ -418,6 +418,14 @@ table.bands tr.bx td{opacity:.5; text-decoration:line-through}
   border:1px solid var(--reaper); border-radius:2px; padding:2px 6px;
 }
 .listbar .setname .x{border:0; background:transparent; color:inherit; cursor:pointer; padding:0; font-size:11px}
+/* Le choix des fiches à imprimer : une ligne à part, sous le compte. */
+.listbar .choix{flex:1 1 100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+  border:1px solid var(--line-2); border-radius:5px; padding:7px 10px; background:var(--panel-2)}
+.listbar .choix .n{color:var(--ink)}
+.listbar .choix .spacer{flex:1}
+.coche{display:flex; align-items:center; flex:none; padding:2px 2px 0 0; cursor:pointer}
+.coche input{width:18px; height:18px; margin:0; accent-color:var(--ink); cursor:pointer}
+.card.est-coche{outline:2px solid var(--ink); outline-offset:-1px}
 
 .grp{margin-top:26px}
 .grp-h{margin:0; border-bottom:1px solid var(--line-2)}
@@ -650,8 +658,25 @@ input[type="color"]{width:100%; height:34px; padding:2px; background:var(--panel
   .printhead h2{ font-family:"Archivo",sans-serif; font-size:15px; letter-spacing:.02em; margin:0; }
   .printhead p{ font-family:"IBM Plex Mono",monospace; font-size:9px; letter-spacing:.05em; color:#444; margin:2px 0 0; }
 
-  /* Une fiche ne se coupe jamais entre deux pages : coupée, elle ne sert plus. */
+  /* Une petite fiche ne se coupe jamais entre deux pages : coupée, elle ne sert
+     plus. Une chaîne ou un pédalier, qui prennent la largeur, peuvent passer à la
+     page suivante entre deux blocs — jamais au milieu d'un bloc, ni juste après
+     leur titre : sinon chacun laissait une demi-page blanche derrière lui. */
   article, .grp-h, .printhead, .slot{ break-inside:avoid; page-break-inside:avoid; }
+  article.k-reaper, article.k-multi, article.k-board{ break-inside:auto; page-break-inside:auto; }
+  .card-h, .gearname, .zpath, .chain-h, .grp-h{ break-after:avoid; page-break-after:avoid; }
+  .art{ break-inside:avoid; }
+  /* En flex, Chrome ne tient pas « break-after:avoid » entre les éléments : la
+     carte large passe en bloc, et son titre reste avec la suite. */
+  article.k-reaper, article.k-multi, article.k-board{ display:block; }
+  article.k-reaper > * + *, article.k-multi > * + *, article.k-board > * + *{ margin-top:4px; }
+  article.k-reaper[data-folded] .card-b, article.k-multi[data-folded] .card-b, article.k-board[data-folded] .card-b{ display:block; }
+  article.k-reaper .card-b > * + *, article.k-multi .card-b > * + *, article.k-board .card-b > * + *{ margin-top:4px; }
+  /* Les pédales d'un pédalier : assez grandes pour lire les boutons, pas plus. */
+  .card.k-board .art{ gap:6px; flex-wrap:wrap; }
+  .card.k-board .art svg{ height:92px; }
+  .coche, .listbar{ display:none !important; }
+  .card.est-coche{ outline:none; }
   .grp{ margin-top:8px; break-before:auto; }
   .grp-h{ border-bottom:1px solid #101010; font-size:11px; }
   .grp-h .grp-b{ padding:2px 0; }
@@ -1133,6 +1158,18 @@ var EN = {
   "Ouvrir Presetbook": "Open Presetbook",
   "lecture seule": "read only",
   "Ta copie de la fiche, à modifier à ta guise": "Your copy of the preset, to edit as you like",
+  "Choisir à imprimer": "Pick what to print",
+  "Coche les fiches à imprimer, ici ou après avoir changé de filtre : le choix tient.":
+    "Tick the presets to print, here or after changing the filter: the choice holds.",
+  "{0} fiche cochée": "{0} preset ticked",
+  "{0} fiches cochées": "{0} presets ticked",
+  "Aucune fiche cochée": "No preset ticked",
+  "Cocher les fiches affichées": "Tick the presets shown",
+  "Tout décocher": "Untick all",
+  "Imprimer la sélection": "Print the selection",
+  "Terminer": "Done",
+  "Imprimer cette fiche": "Print this preset",
+  "Sélection": "Selection",
   "Le compte de démonstration ne publie pas.": "The demo account does not publish.",
   "Cette fiche est incomplète.": "This preset is incomplete.",
   "Tu as déjà publié beaucoup de fiches.": "You have already published a lot of presets.",
@@ -4592,9 +4629,15 @@ function card(p){
   /* Repliée si on l'a repliée, ouverte si on l'a ouverte, sinon selon la vue :
      dans une liste chargée, une carte ne montre d'abord que son titre. */
   var cle = "carte:" + p.id, plie = sectionPliee(cle, cartesRepliees);
-  var h = '<article class="card k-' + p.kind + '" data-id="' + esc(p.id) + '"' +
+  var cochee = !vuePub && estCochee(p);
+  var h = '<article class="card k-' + p.kind + (cochee ? " est-coche" : "") + '" data-id="' + esc(p.id) + '"' +
           ' data-folded="' + (plie ? 1 : 0) + '">';
-  h += '<div class="card-h"><button class="card-t" data-fold="' + esc(cle) + '"' +
+  h += '<div class="card-h">' +
+       (choix.actif && !vuePub
+         ? '<label class="coche" title="' + esc("Imprimer cette fiche") + '"><input type="checkbox" data-coche="' +
+           esc(p.id) + '"' + (cochee ? " checked" : "") + ' aria-label="' + esc("Imprimer cette fiche") + '"></label>'
+         : "") +
+       '<button class="card-t" data-fold="' + esc(cle) + '"' +
        ' aria-expanded="' + (!plie) + '">' +
        '<span class="chev" aria-hidden="true"></span>' +
        '<h3>' + esc(p.name) + '</h3>' +
@@ -4971,7 +5014,7 @@ function majLabel(iso){
 
 function render(){
   if (vuePub) return renderPublic();
-  var L = library(), shown = trier(L.filter(matches));
+  var L = library(), shown = trier(L.filter(choix.imprime ? estCochee : matches));
 
   /* Une setlist ouverte est une portée, pas un filtre d'un onglet : les
      compteurs des onglets la suivent, sinon ils annonceraient des fiches que
@@ -5077,6 +5120,7 @@ function render(){
 
   barre.fiches = shown.length;
   barre.cartes = groups.reduce(function(n2, g){ return n2 + g[1].length; }, 0);
+  barre.groupes = groups.length;
 
   var replies = 0;
   /* Beaucoup de fiches en plusieurs sections : elles partent repliées. */
@@ -5094,6 +5138,7 @@ function render(){
            '<div class="grid">' + g[1].map(card).join("") + '</div></section>';
   }).join(""));
 
+  barre.replies = replies;
   renderListBar(groups.length, replies);
 }
 
@@ -5250,7 +5295,64 @@ function majFxAll(carte){
 /* Ce que le dernier rendu a produit : la barre s'y réfère quand un repli la
    reconstruit, plutôt que de recompter les cartes du document — par style,
    une même fiche en occupe plusieurs. */
-var barre = {fiches:0, cartes:0};
+var barre = {fiches:0, cartes:0, groupes:0, replies:0};
+
+/* ============================ choix à imprimer ============================
+   Le filtre ne suffit pas toujours : on coche les fiches une à une. Le choix
+   survit aux changements de filtre, d'onglet ou de setlist — on peut cocher
+   dans une vue, puis dans une autre — et ne s'imprime que sur demande. */
+var choix = {actif:false, ids:{}, imprime:false};
+function estCochee(p){ return !!choix.ids[p.id]; }
+function nbCochees(){
+  var L = library(), n = 0;
+  for (var i=0;i<L.length;i++) if (choix.ids[L[i].id]) n++;
+  return n;
+}
+function coche(id, oui){
+  if (oui) choix.ids[id] = 1; else delete choix.ids[id];
+  var arts = document.querySelectorAll("#list article");
+  for (var i=0;i<arts.length;i++){
+    if (arts[i].getAttribute("data-id") !== id) continue;
+    arts[i].classList[oui ? "add" : "remove"]("est-coche");
+    var c = arts[i].querySelector && arts[i].querySelector("[data-coche]");
+    if (c) c.checked = !!oui;
+  }
+  renderListBar(barre.groupes, barre.replies);
+}
+function cocherAffichees(){
+  var L = library().filter(matches);
+  L.forEach(function(p){ choix.ids[p.id] = 1; });
+  render();
+}
+
+/**
+ * Imprime les fiches cochées, et elles seules, quel que soit le filtre : la
+ * liste est redessinée avec elles, dans le regroupement choisi, puis rendue
+ * telle quelle après l'impression.
+ */
+function imprimerSelection(){
+  var n = nbCochees();
+  if (!n){ toast("Aucune fiche cochée"); return false; }
+  var kind = ui.kind;
+  if (ui.kind === "sets" || ui.kind === "songs") ui.kind = "all";
+  choix.imprime = true;
+  render();
+  setHtml(document.getElementById("printhead"),
+    '<h2>Presetbook</h2><p>' + esc(t("Sélection")) + ' · ' + n + ' ' + t(n > 1 ? "fiches" : "fiche") +
+    ' · ' + esc(printDate()) + '</p>');
+  var fini = false;
+  function retour(){
+    if (fini) return;
+    fini = true;
+    window.removeEventListener("afterprint", retour);
+    choix.imprime = false;
+    ui.kind = kind;
+    render();
+  }
+  window.addEventListener("afterprint", retour);
+  try { window.print(); } catch (e) { retour(); toast("L'impression n'est pas disponible ici."); }
+  return true;
+}
 
 /** Le compte de ce qui est affiché, et de quoi tout replier d'un geste. */
 function renderListBar(groupes, replies){
@@ -5276,7 +5378,22 @@ function renderListBar(groupes, replies){
         (tout ? "Tout déplier" : "Tout replier") + '</button>'
       : "") +
     (ui.kind === "sets" ? '<button class="btn small ghost" data-opensets>Gérer les setlists</button>' : "") +
-    '</span>');
+    (fiches && !choix.actif ? '<button class="btn small ghost" data-choix="on">Choisir à imprimer</button>' : "") +
+    '</span>' + barreChoix());
+}
+
+function barreChoix(){
+  if (!choix.actif) return "";
+  var n = nbCochees();
+  return '<div class="choix" role="group" aria-label="' + esc("Choisir à imprimer") + '">' +
+    '<span class="n">' + esc(n ? tf(n > 1 ? "{0} fiches cochées" : "{0} fiche cochée", n) : t("Aucune fiche cochée")) + '</span>' +
+    '<button class="btn small ghost" data-cocher="tout">Cocher les fiches affichées</button>' +
+    (n ? '<button class="btn small ghost" data-cocher="rien">Tout décocher</button>' : "") +
+    '<span class="spacer"></span>' +
+    '<button class="btn small primary" data-imprsel' + (n ? "" : " disabled") + '>Imprimer la sélection</button>' +
+    '<button class="btn small ghost" data-choix="off">Terminer</button>' +
+    '<p class="hint" style="flex:1 1 100%; margin:0">Coche les fiches à imprimer, ici ou après avoir changé de filtre : le choix tient.</p>' +
+    '</div>';
 }
 
 /* ============================ éditeur ============================ */
@@ -7730,6 +7847,15 @@ document.getElementById("listbar").addEventListener("change", function(e){
 document.getElementById("listbar").addEventListener("click", function(e){
   if (e.target.closest("[data-setoff]")){ setlistFerme(); return; }
   if (e.target.closest("[data-opensets]")){ openSets(); return; }
+  var ch = e.target.closest("[data-choix]");
+  if (ch){ choix.actif = ch.getAttribute("data-choix") === "on"; render(); return; }
+  var co = e.target.closest("[data-cocher]");
+  if (co){
+    if (co.getAttribute("data-cocher") === "tout") cocherAffichees();
+    else { choix.ids = {}; render(); }
+    return;
+  }
+  if (e.target.closest("[data-imprsel]")){ imprimerSelection(); return; }
   var b = e.target.closest("[data-foldall]"); if (!b) return;
   var fermer = b.getAttribute("data-foldall") === "close";
   /* Les sections, pas les maillons : « tout replier » au-dessus de la liste
@@ -7778,7 +7904,12 @@ document.getElementById("filters").addEventListener("click", function(e){
   render();
 });
 
+document.getElementById("list").addEventListener("change", function(e){
+  var c = e.target && e.target.closest && e.target.closest("[data-coche]");
+  if (c) coche(c.getAttribute("data-coche"), !!c.checked);
+});
 document.getElementById("list").addEventListener("click", function(e){
+  if (e.target.closest("[data-coche]") || e.target.closest(".coche")) return;
   if (e.target.closest("[data-opensets]")){ openSets(); return; }
   var tous = e.target.closest("[data-foldfx]");
   if (tous){
@@ -8414,7 +8545,8 @@ window.__pb = {
   importerBanque: importerBanque, banqueDe: banqueDe, enveloppeBanque: enveloppeBanque, exportBank: exportBank,
   creerVariante: creerVariante, blank: blank, detacheBasse: detacheBasse,
   bootPublic: bootPublic, montrePublic: montrePublic, openPartage: openPartage, actionLien: actionLien,
-  prendreLien: prendreLien, readAPrendre: readAPrendre, lienUrl: lienUrl, save: save,
+  prendreLien: prendreLien, readAPrendre: readAPrendre, choix: function(){ return choix; },
+  coche: coche, cocherAffichees: cocherAffichees, imprimerSelection: imprimerSelection, nbCochees: nbCochees, lienUrl: lienUrl, save: save,
   vuePub: function(){ return vuePub; }, liens: function(){ return liensCache; }, zoomBankSection: zoomBankSection,
   apercuFiche: apercuFiche, compareRows: compareRows, zMsg: zMsg,
   morceauxDe: morceauxDe, clesMorceaux: clesMorceaux, couverture: couverture, zoomSongsEditor: zoomSongsEditor,

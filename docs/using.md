@@ -218,10 +218,20 @@ Two details that matter:
   erase the markers — and a dial without its marker says nothing at all. The stylesheet forbids that
   explicitly, so leave "background graphics" ticked if your browser asks.
 
-A preset is **never cut across two pages**. The sheet is a dense A4: **three presets per row** for
-a bass, an amp or a pedal; Reaper chains, pedalboards and multi-effects take **the full width**,
-their blocks in two columns and their settings lined up three by three. A B2 FOUR preset fits on
-half a page.
+The sheet is a dense A4: **three presets per row** for a bass, an amp or a pedal; Reaper chains,
+pedalboards and multi-effects take **the full width**, their blocks in two columns and their settings
+lined up three by three. A B2 FOUR preset fits on half a page.
+
+A small preset is **never cut across two pages**. A large one — chain, pedalboard, multi-effect — may
+carry on to the next page, but **between two blocks**, never in the middle of a plugin nor right after
+its title: otherwise each left half a blank page behind it. A section heading no longer stays alone at
+the bottom of a page either.
+
+**Picking presets**: when the filter is not enough, **Pick what to print** (above the list) puts a
+box on each card. Tick what you want, change filter, tab or setlist and tick again: the choice holds.
+**Tick the presets shown** takes everything the filter shows, **Untick all** starts over, and **Print
+the selection** sends only the ticked presets, in the chosen grouping, whatever the current filter.
+**Done** puts the boxes away; the choice stays in memory until the page is reloaded.
 
 **A single preset**: the **Print** button on its card. It comes out alone, full width, a little
 larger, and fits on one page — a five-effect chain included. For a setlist, open it then **Print**

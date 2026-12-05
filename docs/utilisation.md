@@ -227,10 +227,21 @@ Deux détails qui comptent :
   l'interdit explicitement, donc pensez à laisser « graphiques d'arrière-plan » coché si votre
   navigateur pose la question.
 
-Une fiche n'est **jamais coupée entre deux pages**. La feuille est une A4 dense : **trois fiches par
-rangée** pour une basse, un ampli ou une pédale ; les chaînes Reaper, les pédaliers et les
-multi-effets prennent **toute la largeur**, leurs blocs sur deux colonnes et leurs réglages alignés
-par trois. Une fiche du B2 FOUR tient ainsi sur une demi-page.
+La feuille est une A4 dense : **trois fiches par rangée** pour une basse, un ampli ou une pédale ; les
+chaînes Reaper, les pédaliers et les multi-effets prennent **toute la largeur**, leurs blocs sur deux
+colonnes et leurs réglages alignés par trois. Une fiche du B2 FOUR tient ainsi sur une demi-page.
+
+Une petite fiche n'est **jamais coupée entre deux pages**. Une grande — chaîne, pédalier,
+multi-effet — peut continuer sur la page suivante, mais **entre deux blocs**, jamais au milieu d'un
+plugin ni juste après son titre : sans cela, chacune laissait une demi-page blanche derrière elle. Un
+titre de section ne reste pas non plus seul en bas de page.
+
+**Choisir les fiches** : quand le filtre ne suffit pas, **Choisir à imprimer** (au-dessus de la liste)
+met une case sur chaque carte. Cochez ce que vous voulez, changez de filtre, d'onglet ou de setlist et
+cochez encore : le choix tient. **Cocher les fiches affichées** prend tout ce que montre le filtre,
+**Tout décocher** repart de zéro, et **Imprimer la sélection** n'envoie que les fiches cochées, dans le
+regroupement choisi, quel que soit le filtre du moment. **Terminer** range les cases ; le choix reste
+en mémoire jusqu'au rechargement de la page.
 
 **Une seule fiche** : le bouton **Imprimer** de sa carte. Elle sort seule, sur toute la largeur,
 un peu plus grande, et tient sur une page — y compris une chaîne de cinq effets. Pour une setlist,

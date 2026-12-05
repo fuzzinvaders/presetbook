@@ -10,7 +10,7 @@ données : elles vivent dans un volume que l'image ne connaît pas.
 Pour rester sur une version précise plutôt que de suivre la pointe :
 
 ```yaml
-image: ghcr.io/fuzzinvaders/presetbook:v1.22.0   # au lieu de :latest
+image: ghcr.io/fuzzinvaders/presetbook:v1.23.0   # au lieu de :latest
 ```
 
 Et pour savoir laquelle tourne chez toi, sans fouiller le conteneur :
@@ -19,6 +19,26 @@ Et pour savoir laquelle tourne chez toi, sans fouiller le conteneur :
 curl -s https://ton-domaine/healthz
 docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' presetbook
 ```
+
+---
+
+## 1.23.0 — 5 décembre 2026
+
+### Added
+
+- **Choisir les fiches à imprimer.** *Choisir à imprimer*, au-dessus de la liste, met une case sur chaque
+  carte. Le choix tient d'un filtre, d'un onglet ou d'une setlist à l'autre ; *Cocher les fiches
+  affichées* prend tout ce que montre le filtre, *Tout décocher* repart de zéro, et *Imprimer la
+  sélection* n'imprime que les fiches cochées, dans le regroupement choisi, quel que soit le filtre du
+  moment. Ni les cases ni la barre n'arrivent sur le papier.
+
+### Changed
+
+- **Moins de demi-pages blanches.** Les chaînes Reaper, les pédaliers et les multi-effets peuvent
+  désormais continuer sur la page suivante entre deux blocs — jamais au milieu d'un plugin, jamais juste
+  après leur titre — au lieu de sauter entiers à la page d'après. Un titre de section ne reste plus seul
+  en bas de page, et les pédales d'un pédalier s'impriment un peu plus petites. Les petites fiches ne se
+  coupent toujours jamais.
 
 ---
 

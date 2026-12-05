@@ -9,7 +9,7 @@ update has ever required touching your data: it lives in a volume the image know
 To stay on a given version rather than following the tip:
 
 ```yaml
-image: ghcr.io/fuzzinvaders/presetbook:v1.22.0   # instead of :latest
+image: ghcr.io/fuzzinvaders/presetbook:v1.23.0   # instead of :latest
 ```
 
 And to find out which one is running on your machine, without digging through the container:
@@ -18,6 +18,24 @@ And to find out which one is running on your machine, without digging through th
 curl -s https://your-domain/healthz
 docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' presetbook
 ```
+
+---
+
+## 1.23.0 — 5 December 2026
+
+### Added
+
+- **Pick the presets to print.** *Pick what to print*, above the list, puts a box on each card. The choice
+  holds across filters, tabs and setlists; *Tick the presets shown* takes everything the filter shows,
+  *Untick all* starts over, and *Print the selection* prints only the ticked presets, in the chosen
+  grouping, whatever the current filter. Boxes and bar never reach the paper.
+
+### Changed
+
+- **Fewer blank half-pages.** Reaper chains, pedalboards and multi-effects may now carry on to the next
+  page between two blocks — never in the middle of a plugin, never right after their title — instead of
+  jumping whole to the next page. A section heading no longer stays alone at the bottom of a page, and
+  the pedals of a pedalboard print a little smaller. Small presets are still never cut.
 
 ---
 
